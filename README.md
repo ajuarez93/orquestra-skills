@@ -9,6 +9,7 @@ Para skills de uso general (que no dependen de Orquestra) mira [claude-skills](h
 | Skill | Qué hace |
 |---|---|
 | [orquestra-spec](skills/orquestra-spec/) | Spec con criterios de aceptación **antes** de construir una tarea grande: veredicto previo de la idea (`go`, `needs-clarification` o `kill`), la spec como doc en Orquestra, revisión en frío por un subagente que no ve tu conversación, tu aprobación, y la tarea creada con checklist y una verificación por criterio. Incluye el modo `drift`, que contrasta un doc (CLAUDE.md, README, ficha de módulo) o las convenciones del proyecto con el código real. |
+| [relevo](skills/relevo/) | Al pausar o cerrar una sesión deja en la tarea un comentario corto con estado, decisiones y siguiente paso, y suelta la presencia. `/relevo retomar <folio>` arranca la sesión nueva desde ese comentario en vez de arrastrar el historial. |
 
 ## Requisitos
 
@@ -38,6 +39,7 @@ git clone https://github.com/ajuarez93/orquestra-skills.git
 
 # Global (todos tus proyectos); el comando queda como /orquestra-spec
 cp -r orquestra-skills/skills/orquestra-spec ~/.claude/skills/
+cp -r orquestra-skills/skills/relevo ~/.claude/skills/
 
 # Solo un proyecto
 cp -r orquestra-skills/skills/orquestra-spec <proyecto>/.claude/skills/
@@ -55,6 +57,8 @@ Con el MCP: `preview_skill` / `install_skill` con `sourceRepo: ajuarez93/orquest
 /orquestra-spec <idea o folio>        # spec antes de código (como plugin: /orquestra:orquestra-spec)
 /orquestra-spec drift <ruta o módulo> # contrastar un doc con el código
 /orquestra-spec drift convenciones web # revisar que el código cumpla las convenciones
+/relevo [folio]                       # dejar el estado en la tarea (como plugin: /orquestra:relevo)
+/relevo retomar <folio>               # retomar en una sesión nueva desde el último relevo
 ```
 
 Se usa para tareas de más de un día, multiplataforma o que tocan API, reglas de acceso o esquema de datos. En bugs pequeños y ajustes visuales no aplica.
