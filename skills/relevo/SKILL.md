@@ -16,7 +16,7 @@ Cada turno reenvía la conversación completa, así que una sesión larga cuesta
 
 1. **Tarea.** Usa el folio que te den o la tarea en la que trabaja la sesión. Si hay varias, un relevo por tarea. Si no hay ninguna, pregunta cuál; no crees una solo para el relevo.
 2. **Pon al día la tarea antes de escribir.** Marca con `update_checklist_item` los ítems que ya terminaste (o `skipped: true` + `skipReason` si ya no aplican), y liga con `update_task` (`commit`, `branch`) lo que exista de verdad. Lo que ya vive en esos campos no se repite en el comentario.
-3. **Comentario.** `update_task` con solo `comment` (sin `statusId`: la tarea se queda en su estatus) y `compact: true`, con este formato, en máximo ~15 líneas:
+3. **Comentario.** `update_task` con `comment`, `commentKind: "handoff"` y `compact: true`, sin `statusId` (la tarea se queda en su estatus). Si el MCP no acepta `commentKind` (versión anterior a 1.126.0), mándalo sin él: el prefijo "Relevo" sigue sirviendo. Formato, en máximo ~15 líneas:
 
    ```
    Relevo <fecha> · <rama> · <worktree o carpeta>
@@ -33,7 +33,7 @@ Cada turno reenvía la conversación completa, así que una sesión larga cuesta
 
 ## Modo retomar: `/relevo retomar <folio>`
 
-1. `get_task` del folio y `list_task_comments` con `limit: 10, order: "desc"` (los más recientes primero; si tu versión del MCP no acepta esos parámetros, llámala sin ellos). Usa **solo el último comentario que empiece con "Relevo"** y los posteriores a él; si no aparece entre esos 10, pide más con un `limit` mayor. No releas el historial ni archivos que el relevo no mencione.
+1. `get_task` del folio y `list_task_comments` con `kind: "handoff", limit: 1, order: "desc"`: es el último relevo. Luego `list_task_comments` con `limit: 10, order: "desc"` para ver lo que se comentó después de él. Si no hay ningún relevo marcado, o el MCP no acepta esos parámetros, usa el último comentario que empiece con "Relevo" (pide más con un `limit` mayor si no aparece). No releas el historial ni archivos que el relevo no mencione.
 2. Comprueba que la rama y el worktree del relevo existen y que no hay otro agente activo (`activeAgents`); si hay, avisa y no sigas en paralelo.
 3. Marca presencia (`set_task_presence` con la rama) y di en dos líneas dónde quedó y cuál es el siguiente paso; sigue desde ahí. Si el relevo deja algo para el usuario, pregúntalo antes de avanzar en esa parte.
 
