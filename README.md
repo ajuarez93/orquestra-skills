@@ -9,7 +9,21 @@ Para skills de uso general (que no dependen de Orquestra) mira [claude-skills](h
 | Skill | Qué hace |
 |---|---|
 | [orquestra-spec](skills/orquestra-spec/) | Spec con criterios de aceptación **antes** de construir una tarea grande: veredicto previo de la idea (`go`, `needs-clarification` o `kill`), la spec como doc en Orquestra, revisión en frío por un subagente que no ve tu conversación, tu aprobación, y la tarea creada con checklist y una verificación por criterio. Incluye el modo `drift`, que contrasta un doc (CLAUDE.md, README, ficha de módulo) o las convenciones del proyecto con el código real. |
+| [orquestra-roster](skills/orquestra-roster/) | Muestra el roster de agentes por rol y modelo con su cadena de relevo, detecta el modelo actual y avisa si no es el recomendado para orquestar. |
 | [relevo](skills/relevo/) | Al pausar o cerrar una sesión deja en la tarea un comentario corto con estado, decisiones y siguiente paso, y suelta la presencia. `/relevo retomar <folio>` arranca la sesión nueva desde ese comentario en vez de arrastrar el historial. |
+
+## Agentes
+
+El plugin trae cuatro subagentes de Claude Code (carpeta `agents/`), cada uno con modelo y tools fijos en su frontmatter:
+
+| Agente | Modelo | Qué hace |
+|---|---|---|
+| `planeador` | opus | Redacta specs y diseña contratos; sin código ni shell. |
+| `revisor` | opus | Revisión en frío de solo lectura (sin tools de escritura ni Bash). La usa `orquestra-spec`. |
+| `constructor` | sonnet | Implementa una tarea acotada en un worktree y la deja ligada; no abre PR ni la cierra. |
+| `ayudante` | haiku | Búsquedas, resúmenes y marcas de checklist. |
+
+El orquestador es la sesión principal. `/orquestra-roster` muestra el roster completo, el relevo por modelo y avisa si estás orquestando con un modelo distinto al recomendado. Ábrelos con `/agents`.
 
 ## Requisitos
 
@@ -40,6 +54,10 @@ git clone https://github.com/ajuarez93/orquestra-skills.git
 # Global (todos tus proyectos); el comando queda como /orquestra-spec
 cp -r orquestra-skills/skills/orquestra-spec ~/.claude/skills/
 cp -r orquestra-skills/skills/relevo ~/.claude/skills/
+cp -r orquestra-skills/skills/orquestra-roster ~/.claude/skills/
+
+# Agentes (opcional)
+cp orquestra-skills/agents/*.md ~/.claude/agents/
 
 # Solo un proyecto
 cp -r orquestra-skills/skills/orquestra-spec <proyecto>/.claude/skills/
@@ -58,6 +76,7 @@ Con el MCP: `preview_skill` / `install_skill` con `sourceRepo: ajuarez93/orquest
 /orquestra-spec drift <ruta o módulo> # contrastar un doc con el código
 /orquestra-spec drift convenciones web # revisar que el código cumpla las convenciones
 /relevo [folio]                       # dejar el estado en la tarea (como plugin: /orquestra:relevo)
+/orquestra-roster                     # roster de agentes y modelo recomendado
 /relevo retomar <folio>               # retomar en una sesión nueva desde el último relevo
 ```
 
