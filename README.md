@@ -10,7 +10,7 @@ Para skills de uso general (que no dependen de Orquestra) mira [claude-skills](h
 |---|---|
 | [orquestra-spec](skills/orquestra-spec/) | Spec con criterios de aceptación **antes** de construir una tarea grande: veredicto previo de la idea (`go`, `needs-clarification` o `kill`), la spec como doc en Orquestra, revisión en frío por un subagente que no ve tu conversación, tu aprobación, y la tarea creada con checklist y una verificación por criterio. Incluye el modo `drift`, que contrasta un doc (CLAUDE.md, README, ficha de módulo) o las convenciones del proyecto con el código real. |
 | [orquestra-roster](skills/orquestra-roster/) | Muestra el roster de agentes por rol y modelo con su cadena de relevo, detecta el modelo actual y avisa si no es el recomendado para orquestar. |
-| [relevo](skills/relevo/) | Al pausar o cerrar una sesión deja en la tarea un comentario corto con estado, decisiones y siguiente paso, y suelta la presencia. `/relevo retomar <folio>` arranca la sesión nueva desde ese comentario en vez de arrastrar el historial. |
+| [relevo](skills/relevo/) | Al pausar o cerrar una sesión deja en la tarea un comentario corto con estado, decisiones y siguiente paso, y suelta la presencia. `/relevo` sin argumentos lista los relevos pendientes y `/relevo retomar [folio]` arranca la sesión nueva desde ese comentario en vez de arrastrar el historial. |
 
 ## Agentes
 
@@ -75,9 +75,10 @@ Con el MCP: `preview_skill` / `install_skill` con `sourceRepo: ajuarez93/orquest
 /orquestra-spec <idea o folio>        # spec antes de código (como plugin: /orquestra:orquestra-spec)
 /orquestra-spec drift <ruta o módulo> # contrastar un doc con el código
 /orquestra-spec drift convenciones web # revisar que el código cumpla las convenciones
-/relevo [folio]                       # dejar el estado en la tarea (como plugin: /orquestra:relevo)
+/relevo <folio>                       # dejar el estado en la tarea (como plugin: /orquestra:relevo)
 /orquestra-roster                     # roster de agentes y modelo recomendado
-/relevo retomar <folio>               # retomar en una sesión nueva desde el último relevo
+/relevo                               # listar los relevos pendientes del proyecto
+/relevo retomar [folio]               # retomar en una sesión nueva desde el último relevo
 ```
 
 Se usa para tareas de más de un día, multiplataforma o que tocan API, reglas de acceso o esquema de datos. En bugs pequeños y ajustes visuales no aplica.
