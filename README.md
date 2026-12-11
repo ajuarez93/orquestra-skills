@@ -13,6 +13,7 @@ Para skills de uso general (que no dependen de Orquestra) mira [claude-skills](h
 | [relevo](skills/relevo/) | Al pausar o cerrar una sesión deja en la tarea un comentario corto con estado, decisiones y siguiente paso, y suelta la presencia. `/relevo` sin argumentos lista los relevos pendientes y `/relevo retomar [folio]` arranca la sesión nueva desde ese comentario en vez de arrastrar el historial. |
 | [publicar](skills/publicar/) | Sube un build a TestFlight (`/publicar ios [scheme]`) o a Google Play (`/publicar android [track]`) por comando: tests, bump de build, archive y export, subida con la llave de App Store Connect o con una cuenta de servicio de Play (script `scripts/play_upload.py` incluido), `mark_deployed` y comentario en la tarea. Nunca imprime secretos y lista lo que solo se hace en consola (invitar la cuenta de servicio, testers, revisión de tienda). |
 | [orquestra-seo](skills/orquestra-seo/) | SEO y crecimiento con herramientas gratuitas, registrado en Orquestra. `auditar <dominio>` verifica en frío (host canónico, metadatos por página, sitemap, JSON-LD, favicons, DNS y correo, Core Web Vitals) y guarda la tabla como nota; `plan` la convierte en spec y tareas por entregable; `consola` guía Search Console, GA4 y DNS con tu Chrome y guarda los IDs con `set_tracking_ids`. Incluye `references/checklist.md` con cada punto, su porqué y cómo detectarlo. |
+| [orquestra-tokens](skills/orquestra-tokens/) | Estandarización de estilos con los design tokens de Orquestra. `auditar [web\|ios\|android\|ruta]` detecta (solo lectura) colores, radios, espaciados, fuentes y sombras escritos a mano fuera de la fuente de tokens, los clasifica (exacto, cercano, sin token, permitido), propone el token que toca y registra la deriva y una nota mensual de cobertura; `corregir` aplica los reemplazos seguros con un commit por plataforma; `proponer` arma los tokens nuevos que faltan, con tu visto bueno. Sirve para web (CSS, JSX, Tailwind), iOS, Android, landings y artifacts HTML. Incluye `references/patrones.md` con los comandos de barrido. |
 
 ## Agentes
 
@@ -59,6 +60,7 @@ cp -r orquestra-skills/skills/relevo ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-roster ~/.claude/skills/
 cp -r orquestra-skills/skills/publicar ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-seo ~/.claude/skills/
+cp -r orquestra-skills/skills/orquestra-tokens ~/.claude/skills/
 
 # Agentes (opcional)
 cp orquestra-skills/agents/*.md ~/.claude/agents/
@@ -85,6 +87,9 @@ Con el MCP: `preview_skill` / `install_skill` con `sourceRepo: ajuarez93/orquest
 /orquestra-seo auditar <dominio>      # auditoría en frío de SEO y crecimiento (como plugin: /orquestra:orquestra-seo)
 /orquestra-seo plan                   # spec y tareas a partir de la auditoría
 /orquestra-seo consola                # Search Console, GA4 y DNS con tu Chrome
+/orquestra-tokens auditar web         # colores y medidas a mano contra los design tokens (como plugin: /orquestra:orquestra-tokens)
+/orquestra-tokens corregir <ruta>     # reemplazar por el token exacto (cercano, con tu confirmación)
+/orquestra-tokens proponer            # tokens nuevos para lo repetido sin token
 /orquestra-roster                     # roster de agentes y modelo recomendado
 /relevo                               # listar los relevos pendientes del proyecto
 /relevo retomar [folio]               # retomar en una sesión nueva desde el último relevo
