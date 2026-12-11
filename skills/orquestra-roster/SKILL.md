@@ -6,7 +6,7 @@ version: 0.1.0
 
 # orquestra-roster
 
-Dice qué agente y qué modelo conviene para cada rol (orquestador, planeador, revisor, constructor, ayudante), cuál es el relevo si el modelo no está disponible y cómo cambiar de modelo en este host. Responde en el idioma del usuario.
+Dice qué agente y qué modelo conviene para cada rol (orquestador, planeador, revisor, constructor, ayudante, vigía), cuál es el relevo si el modelo no está disponible y cómo cambiar de modelo en este host. Responde en el idioma del usuario.
 
 ## Requisitos
 - El **MCP de Orquestra** conectado (`npx orquestra-mcp setup`), con la tool `get_tool_guide`. Si no está, **detente** y dilo; no inventes un roster.
@@ -31,8 +31,9 @@ Dice qué agente y qué modelo conviene para cada rol (orquestador, planeador, r
 | Revisor (revisión en frío de spec y código) | claude-opus-5-5 | alto | claude-fable-5-1 | claude-sonnet-5-5, esfuerzo alto |
 | Constructor (implementa tareas acotadas) | claude-sonnet-5-5 | medio | claude-opus-5-5, esfuerzo medio | ninguno |
 | Ayudante (búsquedas, resúmenes, checklist) | claude-haiku-5-5 | bajo | claude-sonnet-5-5, esfuerzo bajo | ninguno |
+| Vigía (solo lectura: estancadas, decisiones pendientes, recuento de hallazgos) | claude-haiku-5-5 | bajo | claude-sonnet-5-5, esfuerzo bajo | ninguno |
 
-Los subagentes `planeador`, `revisor`, `constructor` y `ayudante` vienen en este plugin (`agents/`) y fijan su modelo en el frontmatter. El orquestador es la sesión principal, no un subagente.
+Los subagentes `planeador`, `revisor`, `constructor`, `ayudante` y `vigia` vienen en este plugin (`agents/`) y fijan su modelo en el frontmatter. El orquestador es la sesión principal, no un subagente.
 
 **Señales para pasar al relevo** (las observa el orquestador o la persona): el modelo no aparece en `/model` o el host dice que no está disponible; error de límite de uso o sobrecarga dos veces seguidas; respuesta rechazada por seguridad en una tarea legítima; el plan de la cuenta no incluye el modelo. Antes de cambiar el orquestador, corre `/relevo` para dejar el estado en la tarea.
 

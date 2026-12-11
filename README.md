@@ -18,7 +18,7 @@ Para skills de uso general (que no dependen de Orquestra) mira [claude-skills](h
 
 ## Agentes
 
-El plugin trae cuatro subagentes de Claude Code (carpeta `agents/`), cada uno con modelo y tools fijos en su frontmatter:
+El plugin trae cinco subagentes de Claude Code (carpeta `agents/`), cada uno con modelo y tools fijos en su frontmatter:
 
 | Agente | Modelo | Qué hace |
 |---|---|---|
@@ -26,6 +26,7 @@ El plugin trae cuatro subagentes de Claude Code (carpeta `agents/`), cada uno co
 | `revisor` | opus | Revisión en frío de solo lectura (sin tools de escritura ni Bash). La usa `orquestra-spec`. |
 | `constructor` | sonnet | Implementa una tarea acotada en un worktree y la deja ligada; no abre PR ni la cierra. |
 | `ayudante` | haiku | Búsquedas, resúmenes y marcas de checklist. |
+| `vigia` | haiku | Solo lectura: recita en una línea cada tarea estancada o en espera de decisión y el total de hallazgos de flujo; no cambia nada. |
 
 El orquestador es la sesión principal. `/orquestra-roster` muestra el roster completo, el relevo por modelo y avisa si estás orquestando con un modelo distinto al recomendado. Ábrelos con `/agents`.
 
