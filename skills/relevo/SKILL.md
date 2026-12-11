@@ -1,7 +1,7 @@
 ---
 name: relevo
-description: "Deja el estado de la sesión en la tarea de Orquestra para retomarla en una sesión nueva sin el historial (requiere el MCP de Orquestra). Úsala cuando el usuario pida pausar, cerrar o pasar la sesión, o invoque /relevo; `/relevo` sin argumentos lista los relevos pendientes; `/relevo retomar [folio]` arranca desde el último relevo."
-version: 0.2.1
+description: "Deja el estado de la sesión en la tarea de Orquestra para retomarla en una sesión nueva sin el historial (requiere el MCP de Orquestra). Úsala cuando el usuario pida pausar, cerrar o pasar la sesión, o invoque /relevo; `/relevo` sin argumentos lista los relevos pendientes; `/relevo retomar [folio]` arranca desde el último relevo. También registra la sesión por folio en ~/.orquestra/sessions.json para que el vigía pueda despertarla."
+version: 0.3.0
 ---
 
 # relevo
@@ -28,8 +28,44 @@ Cada turno reenvía la conversación completa, así que una sesión larga cuesta
    ```
 
    Sin historial de la conversación, sin código pegado (cita `archivo:línea`) y sin repetir checklist, verificaciones o commits.
-4. **Suelta la tarea.** `set_task_presence` con `active: false` para que otro agente no la vea ocupada.
+4. **Registra la sesión** (sección "Registrar la sesión") y luego **suelta la tarea:** `set_task_presence` con `active: false` para que otro agente no la vea ocupada.
 5. **Cierra en el chat con una línea:** "Relevo listo en <folio>. Para seguir: `/clear` y luego `/relevo retomar <folio>`."
+
+## Registrar la sesión (mapa local para el vigía)
+
+El vigía del agente de QA despierta una sesión con `claude -p --resume <sessionId>` desde su `cwd`. Para eso lee `~/.orquestra/sessions.json`. Este paso escribe ahí la entrada del folio. El mapa es **local y opcional**: nada en Orquestra depende de él, y sin entrada el vigía solo deja un aviso. Si el comando falla, dilo en una línea y sigue; no bloquees la tarea.
+
+**Cuándo:** (a) al tomar una tarea (el momento en que pasas la tarea a En progreso o llamas `set_task_presence` con `active: true`); (b) en `/relevo <folio>`, antes de soltar la tarea; (c) en `/relevo retomar <folio>`, con la sesión nueva (paso 3).
+
+**Contrato** (el del README del vigía): `{ "<folio>": [ { sessionId, cwd, label, pid, updatedAt } ] }`. `label` es el mismo que mandas en `set_task_presence`; `updatedAt` en milisegundos.
+
+**De dónde sale cada dato (verificado en Claude Code 2.1.317):** Claude Code escribe `~/.claude/sessions/<pid>.json` con `sessionId`, `cwd` y `pid` de cada sesión viva. El comando sube por los procesos padre hasta encontrar ese archivo. No hay variable de entorno con el id de sesión. Si no lo encuentra (otro host o versión), usa de respaldo el transcript más reciente de `~/.claude/projects/<cwd con / y . cambiados por ->/*.jsonl` (el nombre del archivo es el id); si tampoco, no registres nada y avisa.
+- `cwd` es la carpeta donde **empezó la sesión**, no la del worktree: `--resume` busca el transcript por esa carpeta. No la sustituyas por `pwd` del worktree.
+
+**Comando** (sin dependencias; lee, modifica y escribe de forma atómica; crea el archivo si no existe; solo toca el folio dado: reemplaza la entrada con el mismo `sessionId` o el mismo `label` de ese folio y deja intactas las demás):
+
+```bash
+node -e '
+const fs=require("fs"),os=require("os"),path=require("path"),cp=require("child_process");
+const [folio,label,file]=process.argv.slice(1);
+const find=()=>{let p=process.pid;for(let i=0;i<12&&p>1;i++){
+  const f=path.join(os.homedir(),".claude","sessions",p+".json");
+  try{const j=JSON.parse(fs.readFileSync(f,"utf8"));if(j.sessionId&&j.cwd)return{sessionId:j.sessionId,cwd:j.cwd,pid:j.pid}}catch{}
+  p=+cp.execSync("ps -o ppid= -p "+p).toString().trim()||0}
+  const d=path.join(os.homedir(),".claude","projects",process.cwd().replace(/[\/.]/g,"-"));
+  try{const t=fs.readdirSync(d).filter(n=>n.endsWith(".jsonl")).map(n=>[n,fs.statSync(path.join(d,n)).mtimeMs]).sort((a,b)=>b[1]-a[1])[0];
+    if(t)return{sessionId:t[0].slice(0,-6),cwd:process.cwd()}}catch{}};
+const s=find();if(!s){console.error("sin sesion");process.exit(1)}
+let m={};try{m=JSON.parse(fs.readFileSync(file,"utf8"))}catch(e){if(e.code!=="ENOENT"){console.error("mapa ilegible, no lo toco");process.exit(1)}}
+const keep=(Array.isArray(m[folio])?m[folio]:m[folio]?[m[folio]]:[]).filter(e=>e&&e.sessionId!==s.sessionId&&e.label!==label);
+m[folio]=[...keep,{sessionId:s.sessionId,cwd:s.cwd,label,...(s.pid?{pid:s.pid}:{}),updatedAt:Date.now()}];
+fs.mkdirSync(path.dirname(file),{recursive:true});
+fs.writeFileSync(file+".tmp",JSON.stringify(m,null,2),{mode:0o600});fs.renameSync(file+".tmp",file);
+console.log("registrada",folio,s.sessionId)
+' "<folio>" "<label de la presencia>" "$HOME/.orquestra/sessions.json"
+```
+
+Si el archivo existe pero no se puede leer como JSON, el comando se detiene sin sobrescribirlo. Al soltar la tarea con `/relevo <folio>` no borres la entrada: el vigía puede necesitarla hasta que otra sesión retome.
 
 ## Modo listar: `/relevo` sin argumentos
 
@@ -49,6 +85,7 @@ Lista los relevos pendientes del proyecto configurado en el MCP (uno solo; vario
 1. `get_task` del folio (muestra su url al usuario, con el mismo origen que en el modo listar) y `list_task_comments` con `kind: "handoff", limit: 1, order: "desc"`: es el último relevo. Luego `list_task_comments` con `limit: 10, order: "desc"` para ver lo que se comentó después de él. Si no hay ningún relevo marcado, o el MCP no acepta esos parámetros, usa el último comentario que empiece con "Relevo" (pide más con un `limit` mayor si no aparece). No releas el historial ni archivos que el relevo no mencione.
 2. Comprueba que la rama y el worktree del relevo existen y que no hay otro agente activo (`activeAgents`); si hay, avisa y no sigas en paralelo.
 3. Marca presencia (`set_task_presence` con la rama y `resumeHandoff: true`, que marca el relevo como retomado y lo saca de `hasHandoff`; si el MCP es anterior y no acepta `resumeHandoff`, mándala sin él) y di en dos líneas dónde quedó y cuál es el siguiente paso; sigue desde ahí. Si el relevo deja algo para el usuario, pregúntalo antes de avanzar en esa parte.
+4. **Registra la sesión nueva.** Lee `~/.orquestra/sessions.json`, confirma al usuario en una línea la carpeta (`cwd`) y la sesión anterior si había entrada del folio, y corre el comando de "Registrar la sesión": reemplaza la entrada de esa máquina con la sesión actual.
 
 ## Cuándo NO usarla
 Preguntas sueltas o sesiones de un solo paso: no hay estado que dejar.

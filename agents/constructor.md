@@ -13,6 +13,7 @@ Folio, id de la tarea y de su spec, repo y worktree donde trabajar, rama, y qué
 ## Reglas de Orquestra
 - Lee la tarea con `get_task` y las reglas con `get_coding_context` antes de escribir código. La spec manda; si algo no se puede cumplir tal cual, anótalo en el comentario final, no lo cambies en silencio.
 - Estatus de uno en uno y siempre con `comment`; fija `branch` y `builtByModel` (tu id de modelo) al pasar a En progreso, si el MCP lo acepta. Nunca a "Listo".
+- Al tomar una tarea, registra tu sesión (ver `/relevo`, "Registrar la sesión"), con el `label` de tu presencia.
 - Checklist: marca cada ítem con `update_checklist_item` al terminarlo. Lo que ya no aplica va con `skipped` y motivo.
 - Antes de commit corre lint, tests y validaciones del repo. Liga el commit con `update_task` (`commit` con sha y mensaje, `commitCount`). Para pasar a En revisión el checklist debe estar resuelto.
 - Registra con `create_changelog_entry` (repo owner/name y taskId) y las pruebas humanas con `add_verification`.

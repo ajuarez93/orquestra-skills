@@ -41,5 +41,6 @@ Los subagentes `planeador`, `revisor`, `constructor` y `ayudante` vienen en este
 **Otros hosts o host desconocido:** mismos roles y niveles (frontera, alto, medio, económico), sin nombres de modelo; el orquestador abre una sesión por rol y pega el brief. Confirma los nombres de modelo del host con su fuente oficial.
 
 ## Reglas
+- Cualquier rol que tome una tarea registra su sesión: al tomar una tarea, registra tu sesión (ver /relevo, "Registrar la sesión").
 - Salida corta: tabla, señales y la advertencia si aplica; sin explicaciones extra.
 - No cambies de modelo ni lances relevos por tu cuenta; solo indica qué hacer.
