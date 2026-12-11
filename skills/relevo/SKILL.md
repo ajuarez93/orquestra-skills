@@ -1,7 +1,7 @@
 ---
 name: relevo
 description: "Deja el estado de la sesión en la tarea de Orquestra para retomarla en una sesión nueva sin el historial (requiere el MCP de Orquestra). Úsala cuando el usuario pida pausar, cerrar o pasar la sesión, o invoque /relevo; `/relevo` sin argumentos lista los relevos pendientes; `/relevo retomar [folio]` arranca desde el último relevo."
-version: 0.2.0
+version: 0.2.1
 ---
 
 # relevo
@@ -36,8 +36,9 @@ Cada turno reenvía la conversación completa, así que una sesión larga cuesta
 Lista los relevos pendientes del proyecto configurado en el MCP (uno solo; varios proyectos quedan fuera).
 
 1. `list_tasks` con `hasHandoff: true`, `limit: 20` en el proyecto configurado. Ordena por `lastHandoff.at` descendente (el más reciente primero).
-2. Imprime una línea por tarea: folio, título, antigüedad de `lastHandoff.at`, rama (`lastHandoff.branch`, o "sin rama") y siguiente paso (`lastHandoff.next`). Antigüedad: menos de 1 h "hace minutos"; menos de 24 h "hace N h"; menos de 7 días "hace N d"; después "hace N sem".
+2. Imprime una línea por tarea: folio, título, url de la tarea, antigüedad de `lastHandoff.at`, rama (`lastHandoff.branch`, o "sin rama") y siguiente paso (`lastHandoff.next`). Antigüedad: menos de 1 h "hace minutos"; menos de 24 h "hace N h"; menos de 7 días "hace N d"; después "hace N sem".
 3. Termina con: "`/relevo retomar <folio>` para seguir".
+   La url es la `url` que traiga `get_task` o, si no viene, `https://app.orquestra.me/<projectId>/tasks/<taskId>` (`projectId` de `get_project_context`; el `taskId` es el id de la tarea, no el folio). Nunca armes la ruta pública `/docs/...`.
 4. Con cero tareas, di "No hay relevos pendientes." y nada más.
 5. Si el MCP es anterior a la versión que agrega `hasHandoff` (ORQ-973) y `list_tasks` lo rechaza o no devuelve `lastHandoff`, dilo en una línea y pide el folio (`/relevo retomar <folio>`); no busques relevos a ciegas en todas las tareas.
 
@@ -45,7 +46,7 @@ Lista los relevos pendientes del proyecto configurado en el MCP (uno solo; vario
 
 0. **Sin folio.** Haz el paso 1 del modo listar. Con una sola tarea, retómala. Con varias, muestra la lista y pregunta cuál retomar. Con cero, di "No hay relevos pendientes." y detente.
 
-1. `get_task` del folio y `list_task_comments` con `kind: "handoff", limit: 1, order: "desc"`: es el último relevo. Luego `list_task_comments` con `limit: 10, order: "desc"` para ver lo que se comentó después de él. Si no hay ningún relevo marcado, o el MCP no acepta esos parámetros, usa el último comentario que empiece con "Relevo" (pide más con un `limit` mayor si no aparece). No releas el historial ni archivos que el relevo no mencione.
+1. `get_task` del folio (muestra su url al usuario, con el mismo origen que en el modo listar) y `list_task_comments` con `kind: "handoff", limit: 1, order: "desc"`: es el último relevo. Luego `list_task_comments` con `limit: 10, order: "desc"` para ver lo que se comentó después de él. Si no hay ningún relevo marcado, o el MCP no acepta esos parámetros, usa el último comentario que empiece con "Relevo" (pide más con un `limit` mayor si no aparece). No releas el historial ni archivos que el relevo no mencione.
 2. Comprueba que la rama y el worktree del relevo existen y que no hay otro agente activo (`activeAgents`); si hay, avisa y no sigas en paralelo.
 3. Marca presencia (`set_task_presence` con la rama y `resumeHandoff: true`, que marca el relevo como retomado y lo saca de `hasHandoff`; si el MCP es anterior y no acepta `resumeHandoff`, mándala sin él) y di en dos líneas dónde quedó y cuál es el siguiente paso; sigue desde ahí. Si el relevo deja algo para el usuario, pregúntalo antes de avanzar en esa parte.
 
