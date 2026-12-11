@@ -1,6 +1,6 @@
 {
   "name": "orquestra",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Skills de Claude Code que trabajan con Orquestra y su servidor MCP: spec antes de código, contraste de documentos contra el código real y relevo de sesión en la tarea (con registro de la sesión por folio para despertarla), publicación de builds y auditoría de SEO y crecimiento con herramientas gratuitas auditoría y corrección de design tokens (colores y medidas a mano) y presencia de marca consistente en landing, tiendas y redes, más agentes por rol (planeador, revisor, constructor, ayudante, vigía) y el roster por modelo.",
   "author": { "name": "Alfonso Juarez", "url": "https://github.com/ajuarez93" },
   "homepage": "https://github.com/ajuarez93/orquestra-skills",

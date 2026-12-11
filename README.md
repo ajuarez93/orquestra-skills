@@ -30,6 +30,14 @@ El plugin trae cinco subagentes de Claude Code (carpeta `agents/`), cada uno con
 
 El orquestador es la sesión principal. `/orquestra-roster` muestra el roster completo, el relevo por modelo y avisa si estás orquestando con un modelo distinto al recomendado. Ábrelos con `/agents`.
 
+## Vigía de flujo
+
+El agente `vigia` del roster mira el flujo del proyecto sin tocar nada: con `get_project_findings`, `list_tasks` y `get_task` recita en una línea cada tarea estancada y lo que espera una decisión.
+
+Las reglas y los umbrales no viven en el plugin sino en Orquestra: en Ajustes del proyecto → Avisos de flujo, o con `flowThresholds` en `update_project`. Si cambias un umbral, el vigía lo usa en la siguiente lectura.
+
+El registro de sesión que hace `/relevo` (por folio, en `~/.orquestra/sessions.json`) permite que el vigía del agente de QA despierte la sesión correcta. Una sesión que espera un evento puede usar `wait_for_events` en vez de preguntarte.
+
 ## Requisitos
 
 El **MCP de Orquestra** conectado al proyecto:
