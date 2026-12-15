@@ -27,7 +27,7 @@ Base de la auditoría de `orquestra-seo`. Cada punto trae `why` (por qué import
 
 | key | punto | why | detectionHint | escala | modo |
 |---|---|---|---|---|---|
-| `jsonld_org_site` | JSON-LD `Organization` + `WebSite` con `inLanguage` | Alimenta el panel de conocimiento y el nombre del sitio en resultados | Extraer los bloques `application/ld+json` y `node -e 'JSON.parse(...)'`; revisar `inLanguage` (por ejemplo `es-MX`) | landing, app, platform | auto |
+| `jsonld_org_site` | JSON-LD `Organization` + `WebSite` con `inLanguage` | Alimenta el panel de conocimiento y el nombre del sitio en resultados | Extraer los bloques `application/ld+json` y validarlos con `jq .`; revisar `inLanguage` (por ejemplo `es-MX`) | landing, app, platform | auto |
 | `jsonld_app` | `SoftwareApplication` con `priceCurrency` si hay app descargable | Habilita resultados enriquecidos de aplicación | Mismo parseo; campos `offers.price` y `offers.priceCurrency` | landing, app | auto |
 | `jsonld_event` | `Event` solo en páginas indexables | Un evento en una página `noindex` no se muestra y puede dar aviso en Rich Results | Grep de `"@type":"Event"` y cruzarlo con las rutas indexables | app, platform | auto |
 | `jsonld_validate` | JSON-LD validado en Rich Results Test | El parseo sólo prueba sintaxis; la prueba oficial prueba elegibilidad | Rich Results Test (gratuita) sobre la URL; no se puede por CLI | landing, app, platform | manual |
@@ -47,7 +47,7 @@ Base de la auditoría de `orquestra-seo`. Cada punto trae `why` (por qué import
 | `favicon_ico` | `favicon.ico` con 16, 32 y 48 px | Navegadores y lectores viejos aún piden `/favicon.ico` | `file public/favicon.ico` (lista de tamaños) | landing, app, platform | auto |
 | `apple_touch` | `apple-touch-icon` de 180 px | iOS lo usa al agregar a pantalla de inicio | `file` sobre el PNG (180×180) y `<link rel="apple-touch-icon">` | landing, app, platform | auto |
 | `icons_pwa` | `icon-192` e `icon-512`, con versión maskable | Android y Chrome los exigen para instalar y para el manifest | `file` de cada ícono y su referencia en el manifest | landing, app, platform | auto |
-| `manifest` | `manifest.webmanifest` válido y enlazado | Define nombre, colores e íconos de la instalación | `curl -s <host>/manifest.webmanifest \| node -e 'JSON.parse(require("fs").readFileSync(0))'` | app, platform | auto |
+| `manifest` | `manifest.webmanifest` válido y enlazado | Define nombre, colores e íconos de la instalación | `curl -s <host>/manifest.webmanifest \| jq .` (falla si el JSON no es válido) | app, platform | auto |
 | `og_asset` | `og-image` y logo de correo (por ejemplo 120 px) versionados con el resto | Sin los activos de marca en un solo lugar, cada canal usa una versión distinta | `ls` del directorio público; un comando o script de sincronización de marca (por ejemplo `sync-brand`) si el proyecto lo tiene | landing, app, platform | auto |
 
 ## DNS y correo

@@ -9,12 +9,12 @@ version: 0.1.0
 Dice qué agente y qué modelo conviene para cada rol (orquestador, planeador, revisor, constructor, ayudante, vigía), cuál es el relevo si el modelo no está disponible y cómo cambiar de modelo en este host. Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado (`npx orquestra-mcp setup`), con la tool `get_tool_guide`. Si no está, **detente** y dilo; no inventes un roster.
+- El **MCP de Orquestra** conectado (instrucciones en https://orquestra.me/mcp), con la tool `get_tool_guide`. Si no está, **detente** y dilo; no inventes un roster.
 
 ## Pasos
 
 1. **Modelo actual.** Tómalo de la línea "You are powered by the model named …" del contexto (en Claude Code). Usa el id exacto que trae (por ejemplo `claude-sonnet-5-5`). Si no la encuentras, pregunta al usuario qué modelo usa; no lo adivines.
-2. **Guía.** Llama `get_tool_guide` con `topic: 'orquestacion'` y, si conoces el modelo, `model: '<id>'` (y `host: 'claude-code'` si el MCP no lo infiere). Si el MCP responde que el tema no existe, usa el roster de abajo y avisa una sola vez, en una línea, que hay que actualizar el MCP (`npx orquestra-mcp setup`).
+2. **Guía.** Llama `get_tool_guide` con `topic: 'orquestacion'` y, si conoces el modelo, `model: '<id>'` (y `host: 'claude-code'` si el MCP no lo infiere). Si el MCP responde que el tema no existe, usa el roster de abajo y avisa una sola vez, en una línea, que hay que actualizar el MCP (instrucciones en https://orquestra.me/mcp).
 3. **Muestra** la tabla del roster, las señales de relevo y cómo cambiar de modelo, tal como las devuelve la guía (o el roster de abajo). Añade una línea con el modelo actual detectado.
 4. **Advertencia.** Si el modelo actual no es `claude-fable-5-1` (el recomendado para orquestar), agrega al final, con el id actual y literal:
 

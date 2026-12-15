@@ -9,7 +9,7 @@ version: 0.1.0
 **Regla fija: ningún valor de diseño literal fuera de la fuente de tokens de su plataforma; todo pasa por el token.** Este skill compara el código con los design tokens que el proyecto tiene registrados en [Orquestra](https://orquestra.me), señala lo escrito a mano y propone el reemplazo (o el token nuevo). Pedido por José el 10 dic 2026. Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado al proyecto (`npx orquestra-mcp setup`) con `list_design_tokens`, `report_design_drift`, `create_note` y `search`. Si no están, ve a «Si el MCP es viejo».
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `list_design_tokens`, `report_design_drift`, `create_note` y `search`. Si no están, ve a «Si el MCP es viejo».
 - El **repo de la app disponible** en esta máquina. En iOS y Android trabaja desde la carpeta de la app, no desde la raíz del repo.
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
 
@@ -82,7 +82,7 @@ Parte de los **sin token** repetidos del último `auditar` (o corre uno).
 
 ## Si el MCP es viejo
 - **Sin `list_design_tokens`:** lee la fuente de tema local (`theme.js`, `tokens.css`, `OrchColors.swift`, `Color.kt`), úsala como mapa y dilo **una sola vez**. Los veredictos quedan `no verificado contra Orquestra`.
-- **Sin `report_design_drift`:** deja la tabla en la nota de cobertura y avisa que se actualice el MCP (`npx orquestra-mcp setup`). No te detengas por eso.
+- **Sin `report_design_drift`:** deja la tabla en la nota de cobertura y avisa que se actualice el MCP (instrucciones en https://orquestra.me/mcp). No te detengas por eso.
 - **Sin `create_note`:** entrega la tabla en el chat.
 
 ## Reglas

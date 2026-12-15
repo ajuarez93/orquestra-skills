@@ -62,7 +62,7 @@ Si la tarea web trae iOS o Android en su `scope`, quítalos con `update_task` y 
 1. Pide el visto bueno para construir: nombra las apps.
 2. Lanza **un subagente por app**, cada uno en su propio worktree (`git worktree add ../<repo>-<folio> -b <rama>` desde `main`). La carpeta principal de cada repo se queda en `main`.
 3. Dale al subagente: folio de la hermana, repo, worktree, rama y qué queda fuera. Sin push, sin PR, sin cerrar la tarea.
-4. Cuando termine, revisa el commit y las pruebas del subagente. Con el visto bueno del usuario, sube el build con `/publicar ios` o `/publicar android`.
+4. Cuando termine, revisa el commit y las pruebas del subagente. Con el visto bueno del usuario, sube el build con la skill `publicar` (plugin `publicar@claude-skills`) si está instalada, o como lo diga el CLAUDE.md de la app.
 5. Las verificaciones en dispositivo físico las prueba el usuario. No las apruebes tú.
 
 ### 7. Cerrar

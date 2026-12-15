@@ -9,7 +9,7 @@ version: 0.1.0
 **Regla fija: una sola ficha de marca canónica; todo lugar público la refleja y cualquier diferencia es un hallazgo.** Nombre, descripción (recortada al límite de cada lugar), imagen de perfil y enlace canónico deben ser los mismos en la landing, las fichas de tienda y los perfiles sociales. Pedido por José el 10 dic 2026 (antes la revisión se hacía a mano). Todo el registro vive en [Orquestra](https://orquestra.me). Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado al proyecto (`npx orquestra-mcp setup`) con `list_channels`, `list_distributions`, `list_knowledge`, `create_knowledge`, `update_knowledge`, `create_note`, `update_note`, `create_task` y `search`. Sin ellos, ve a «Si el MCP es viejo».
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `list_channels`, `list_distributions`, `list_knowledge`, `create_knowledge`, `update_knowledge`, `create_note`, `update_note`, `create_task` y `search`. Sin ellos, ve a «Si el MCP es viejo».
 - Para leer perfiles con login o editar bio, avatar y fichas de tienda: el **navegador Chrome del usuario con el usuario presente** (carga las tools de Chrome con una sola llamada a `ToolSearch`). **El agente nunca escribe credenciales ni códigos de verificación**: el usuario inicia sesión, acepta términos y pulsa «Guardar».
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
 

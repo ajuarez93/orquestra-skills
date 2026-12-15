@@ -9,7 +9,7 @@ version: 0.5.3
 Una spec con criterios de aceptación **antes** de implementar una tarea grande, con todo el registro dentro de [Orquestra](https://orquestra.me): la spec es un doc, la revisión queda dentro del doc, la tarea nace enlazada a ella. No se crean archivos en el repo (nada de `.specify/` ni `docs/designs/`). Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado a este proyecto (`npx orquestra-mcp setup`). Comprueba que existen las tools `get_project_context`, `create_doc`, `create_task` y `list_modules`. Si no están, **detente** y dile al usuario que conecte el MCP; no inventes un sustituto.
+- El **MCP de Orquestra** conectado a este proyecto (instrucciones en https://orquestra.me/mcp). Comprueba que existen las tools `get_project_context`, `create_doc`, `create_task` y `list_modules`. Si no están, **detente** y dile al usuario que conecte el MCP; no inventes un sustituto.
 - Las reglas del usuario (CLAUDE.md, convenciones de su proyecto) mandan sobre las de este skill.
 
 ## Cuándo NO usarla
@@ -58,7 +58,7 @@ Las convenciones son docs `type: 'convention'` de Orquestra: reglas que los agen
    No guardes nada si la corrida no terminó (por ejemplo, si no tenías acceso al repo): dilo y no dejes una nota con conteos parciales.
 
 ## Si el MCP es viejo
-Lo ideal es el MCP 1.87.0 o posterior. Con uno anterior, sigue el flujo y dile al usuario **una sola vez**, en una línea, que actualice el MCP (`npx orquestra-mcp setup`). Nunca te detengas por eso; la única excepción es la de abajo:
+Lo ideal es el MCP 1.87.0 o posterior. Con uno anterior, sigue el flujo y dile al usuario **una sola vez**, en una línea, que actualice el MCP (instrucciones en https://orquestra.me/mcp). Nunca te detengas por eso; la única excepción es la de abajo:
 - **Anterior a 1.87.0:** no existe `get_coding_context`, así que el modo drift de convenciones no puede leer las reglas. Dilo y ofrece el modo drift normal sobre un CLAUDE.md.
 - **Anterior a 1.85.0:** si `create_doc` rechaza `type: 'spec'` por valor no válido, reintenta sin `type` (el doc cae en la carpeta por defecto).
 - **Anterior a 1.84.0:** si `update_doc`, `update_idea` o `create_task` rechazan `specStatus`, `assessment` o `specDocId` por campo desconocido, sigue sin ellos (estado en el encabezado del doc, enlace solo con `relatedTo`).

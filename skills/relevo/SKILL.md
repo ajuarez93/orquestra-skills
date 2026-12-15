@@ -9,7 +9,7 @@ version: 0.3.0
 Cada turno reenvía la conversación completa, así que una sesión larga cuesta más con cada mensaje. El relevo deja en la tarea de [Orquestra](https://orquestra.me) un comentario corto con lo necesario para seguir, y la sesión siguiente arranca con `get_task` en lugar de arrastrar el historial. No crea archivos en el repo. Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado (`npx orquestra-mcp setup`), con las tools `get_task`, `update_task`, `list_task_comments` y `update_checklist_item`. Si no están, **detente** y dilo; no dejes el relevo en un archivo como sustituto.
+- El **MCP de Orquestra** conectado (instrucciones en https://orquestra.me/mcp), con las tools `get_task`, `update_task`, `list_task_comments` y `update_checklist_item`. Si no están, **detente** y dilo; no dejes el relevo en un archivo como sustituto.
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de esta skill.
 
 ## Modo dejar: `/relevo <folio>`

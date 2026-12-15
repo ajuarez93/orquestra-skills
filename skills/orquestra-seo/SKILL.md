@@ -9,7 +9,7 @@ version: 0.1.0
 El patrón completo de visibilidad y medición de un sitio, hecho solo con herramientas gratuitas (Search Console, GA4, Rich Results Test, PageSpeed, `dig`, `curl`) y con todo el registro dentro de [Orquestra](https://orquestra.me). **Regla fija: solo herramientas gratuitas**; si algo exige pago, dilo y propón la alternativa gratuita. Nace de la receta aplicada en un proyecto real el 10 dic 2026 y se generaliza aquí. Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado al proyecto (`npx orquestra-mcp setup`) con `get_project_context`, `list_distributions`, `create_note`, `create_task` y `search`. Si no están, **detente** y dilo; no inventes un sustituto.
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `get_project_context`, `list_distributions`, `create_note`, `create_task` y `search`. Si no están, **detente** y dilo; no inventes un sustituto.
 - Para el modo `consola`: el **navegador Chrome del usuario** con el usuario presente. Él hace los logins, acepta términos, descarga llaves y pulsa «Guardar cambios» en permisos. Carga las tools de Chrome con una sola llamada a `ToolSearch`.
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
 
@@ -95,7 +95,7 @@ Si Chrome pide algo de la lista de la izquierda, **detente y pídeselo**; no lo 
 ## Si el MCP es viejo
 - **Sin ítems de SEO en `get_foundations_checklist`** (lo normal hoy): usa la lista de este skill y dilo una vez.
 - **Sin `measure_pagespeed` o `get_pagespeed`:** salta Core Web Vitals, márcalo `no verificado` y dilo.
-- **Sin `set_tracking_ids` o `get_tracking_ids`:** deja los IDs en la nota de la auditoría y avisa que se actualice el MCP (`npx orquestra-mcp setup`). Nunca te detengas por eso.
+- **Sin `set_tracking_ids` o `get_tracking_ids`:** deja los IDs en la nota de la auditoría y avisa que se actualice el MCP (instrucciones en https://orquestra.me/mcp). Nunca te detengas por eso.
 - **Sin `specDocId` en `create_task`:** enlaza la spec solo con `relatedTo`.
 
 ## Reglas

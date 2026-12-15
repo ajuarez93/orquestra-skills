@@ -1,6 +1,6 @@
 ---
 name: cerrar
-description: "Despliega y registra una tarea de Orquestra ya construida: fusiona a main, despliega cada plataforma del alcance, confirma en vivo, llama mark_deployed, deja el changelog y mueve la tarea a En revisión (requiere el MCP de Orquestra). Úsala cuando el código ya está terminado y commiteado y el usuario pida cerrar, desplegar o registrar la tarea, o invoque /cerrar <folio>. No la uses para escribir código, para subir builds móviles sueltos (eso es /publicar) ni para pasar la tarea a Listo."
+description: "Despliega y registra una tarea de Orquestra ya construida: fusiona a main, despliega cada plataforma del alcance, confirma en vivo, llama mark_deployed, deja el changelog y mueve la tarea a En revisión (requiere el MCP de Orquestra). Úsala cuando el código ya está terminado y commiteado y el usuario pida cerrar, desplegar o registrar la tarea, o invoque /cerrar <folio>. No la uses para escribir código, para subir builds móviles sueltos (eso es la skill publicar, plugin `publicar@claude-skills`) ni para pasar la tarea a Listo."
 version: 0.1.0
 ---
 
@@ -55,7 +55,7 @@ El mecanismo de cada repo sale de su CLAUDE.md o README (sección de despliegue)
 | AWS SAM | `sam build` y `sam deploy --config-file <repo>/samconfig.toml`, con el perfil que diga el repo, desde el worktree limpio | Stack en `UPDATE_COMPLETE` |
 | Paquete npm | Sube `version` en `package.json`, agrega las notas de versión y corre `npm publish` | Repite `npm publish`: responde "cannot publish over" |
 | Hosting que despliega al hacer push (Amplify, Vercel, Netlify…) | Push a la rama de producción | El commit corto aparece en el JS servido |
-| iOS y Android | `/publicar ios` o `/publicar android` | Lo confirma `/publicar` |
+| iOS y Android | Skill `publicar` (plugin `publicar@claude-skills`) o la consola de la tienda | El build aparece en TestFlight o en el track de Play |
 
 Notas por mecanismo:
 1. **SAM.** Usa siempre `--config-file <repo>/samconfig.toml` con ruta absoluta del repo. Si usas `--build-dir` fuera del repo, sin `--config-file` falla con "samconfig.toml no encontrado". Usa el perfil de AWS que indique el repo (en `samconfig.toml` o su CLAUDE.md); el perfil predeterminado puede apuntar a otra cuenta. Pide el visto bueno si el proyecto lo pide.
@@ -64,7 +64,7 @@ Notas por mecanismo:
 
 ### 5. Registrar en Orquestra
 Solo con la confirmación en vivo de cada plataforma:
-1. `mark_deployed` con el `distId` de la plataforma, el `env` que le toca (`prod` para infra, web, landing y admin; `npm` para MCP y qa-agent; `testflight` o `internal` los pone `/publicar`) y el sha.
+1. `mark_deployed` con el `distId` de la plataforma, el `env` que le toca (`prod` para infra, web, landing y admin; `npm` para MCP y qa-agent; `testflight` o `internal` para móvil, si la skill `publicar` no lo registró ya) y el sha.
 2. `create_changelog_entry` con `repo` (owner/name), `taskId`, `distributions` y `text` corto con el cambio visible para el usuario.
 3. `update_task` con `statusId` "En revisión" y `comment`: qué se desplegó, dónde, sha corto y cómo se confirmó. Si la tarea tiene verificaciones, quedan abiertas para el usuario.
 4. Si la compuerta responde 409, lee `code` y `details`. No uses `skipScopeGate`, `waiveVerifications` ni `completeChecklist`. Corrige la causa o pregunta.
@@ -76,5 +76,5 @@ Solo con la confirmación en vivo de cada plataforma:
 
 ## Cuándo NO usarla
 - El código no está terminado o no está commiteado.
-- Solo quieres subir un build móvil: usa `/publicar`.
+- Solo quieres subir un build móvil: usa la skill `publicar` (plugin `publicar@claude-skills`).
 - Quieres cerrar la tarea como "Listo": eso lo decide el usuario tras sus verificaciones.
