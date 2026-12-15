@@ -1,0 +1,78 @@
+---
+name: cerrar
+description: "Despliega y registra una tarea de Orquestra ya construida: fusiona a main, despliega cada plataforma del alcance, confirma en vivo, llama mark_deployed, deja el changelog y mueve la tarea a En revisión (requiere el MCP de Orquestra). Úsala cuando el código ya está terminado y commiteado y el usuario pida cerrar, desplegar o registrar la tarea, o invoque /cerrar <folio>. No la uses para escribir código, para subir builds móviles sueltos (eso es /publicar) ni para pasar la tarea a Listo."
+version: 0.1.0
+---
+
+# cerrar
+
+Después de terminar el código quedan siempre los mismos pasos: fusionar, desplegar, confirmar en vivo, `mark_deployed`, changelog y En revisión. Esta skill los hace en orden y se detiene donde falla algo. Responde en el idioma del usuario.
+
+Para la disciplina general de despliegue (worktree limpio, verificar antes de publicar) remite a la skill `desplegar` si está instalada. Aquí solo se fija el flujo de Orquestra.
+
+## Requisitos
+- El **MCP de Orquestra** conectado, con `get_task`, `update_task`, `list_distributions`, `mark_deployed` y `create_changelog_entry`. Si no están, **detente** y dilo.
+- Las reglas del usuario (CLAUDE.md del repo) mandan sobre esta skill. Si dicen que el usuario despliega o que hay que pedir permiso, se respeta.
+
+## Reglas
+- Todo cambio de `statusId` lleva `comment`.
+- Nunca muevas la tarea a "Listo". Se queda en "En revisión".
+- Si necesitas una decisión, pregunta en el chat (`AskUserQuestion` con 2-4 opciones, o texto).
+- Acota la salida de cada comando (`| tail -20`, `| head`, `| grep`). Nunca vuelques logs completos.
+- Si un paso falla, **detente** y di la causa. No reintentes en bucle ni cambies de método a escondidas.
+- Nunca imprimas tokens ni credenciales.
+- Usa rutas relativas al repo o `<repo>`. No escribas rutas personales en comentarios ni en el changelog.
+
+## `/cerrar <folio>`
+
+### 1. Leer la tarea
+1. `get_task` con el folio. Anota: `scope` (plataformas), `branch`, commits ligados, `statusId`.
+2. `list_distributions` para saber el repo y el mecanismo de cada plataforma.
+3. Di en una línea el plan: "Voy a cerrar <folio>: <plataformas> desde <sha corto>."
+4. Si no hay commit ligado, **detente**: no hay nada que desplegar.
+
+### 2. Limpiar el alcance antes de mover el estatus
+Una plataforma del alcance sin cambio en el commit (por ejemplo iOS y Android agregadas solas) bloquea la compuerta de despliegue.
+
+1. Compara el alcance con los archivos del commit (`git diff --stat <base>..<sha> | tail -20`).
+2. Por cada plataforma sin cambio, pregunta al usuario: "¿Va a una tarea hermana?" Opciones: "Sí, tarea hermana (usa /paridad)", "Quitarla del alcance", "Dejarla".
+3. Quita las plataformas elegidas con `update_task` y `scope: [{ distId, remove: true }]`, **en una llamada aparte**, sin `statusId`.
+4. No marques nada como "no aplica" sin que el usuario lo decida.
+
+### 3. Antes de cada despliegue
+Por cada plataforma que sí cambió:
+1. Fast-forward a `main`: `git fetch` y `git merge --ff-only`. Si no es posible, **detente** y dilo.
+2. Corre las pruebas del repo (las que diga su CLAUDE.md). Si fallan, **detente**.
+3. Si el proyecto pide visto bueno, pregunta antes de seguir y di qué se va a desplegar.
+4. Define el sha exacto. Despliega desde un worktree limpio de ese sha (`git worktree add --detach <dir> <sha>`).
+
+### 4. Desplegar según el mecanismo
+
+| Plataforma | Despliegue | Confirmación en vivo |
+|---|---|---|
+| infra (SAM) | `sam build` y `sam deploy --config-file <repo>/samconfig.toml --profile orquestra-deploy`, desde el worktree limpio | Stack en `UPDATE_COMPLETE` |
+| MCP y qa-agent | Sube `version` en `package.json`, agrega las novedades y corre `npm publish` | Repite `npm publish`: responde "cannot publish over" |
+| web, landing, admin | Push a `main` (Amplify despliega solo) | El commit corto aparece en el JS servido |
+| iOS y Android | `/publicar ios` o `/publicar android` | Lo confirma `/publicar` |
+
+Notas por mecanismo:
+1. **SAM.** Usa siempre `--config-file <repo>/samconfig.toml` con ruta absoluta del repo. Si usas `--build-dir` fuera del repo, sin `--config-file` falla con "samconfig.toml no encontrado". El perfil es `orquestra-deploy`; el predeterminado apunta a otra cuenta. Pide el visto bueno si el proyecto lo pide.
+2. **npm.** `npm view <paquete> version` puede tardar en mostrar la versión nueva. No lo uses como prueba única: repite `npm publish`. Si responde "cannot publish over", la versión existe. Si el token no tiene permiso de escritura, deja la versión subida, avisa al usuario y espera.
+3. **Amplify.** Antes del push corre lint, tests y build del repo. Para confirmar, pide la página, busca la referencia al JS (`grep -o 'assets/[^"]*\.js' | head`) y busca el commit corto de 7 caracteres en ese JS con `grep -c`. Si aún no aparece, espera y repite unas pocas veces con pausa; no declares éxito sin verlo.
+
+### 5. Registrar en Orquestra
+Solo con la confirmación en vivo de cada plataforma:
+1. `mark_deployed` con el `distId` de la plataforma, el `env` que le toca (`prod` para infra, web, landing y admin; `npm` para MCP y qa-agent; `testflight` o `internal` los pone `/publicar`) y el sha.
+2. `create_changelog_entry` con `repo` (owner/name), `taskId`, `distributions` y `text` corto con el cambio visible para el usuario.
+3. `update_task` con `statusId` "En revisión" y `comment`: qué se desplegó, dónde, sha corto y cómo se confirmó. Si la tarea tiene verificaciones, quedan abiertas para el usuario.
+4. Si la compuerta responde 409, lee `code` y `details`. No uses `skipScopeGate`, `waiveVerifications` ni `completeChecklist`. Corrige la causa o pregunta.
+
+### 6. Limpiar
+1. Borra el worktree del despliegue (`git worktree remove <dir>`).
+2. Borra el worktree de trabajo y la rama local, solo ya fusionada: `git worktree remove <dir>` y `git branch -d <rama>`. Si `-d` se niega, **no** uses `-D`: pregunta.
+3. Termina con un resumen corto: plataformas desplegadas, sha, confirmación de cada una, estatus final (En revisión) y verificaciones que esperan al usuario.
+
+## Cuándo NO usarla
+- El código no está terminado o no está commiteado.
+- Solo quieres subir un build móvil: usa `/publicar`.
+- Quieres cerrar la tarea como "Listo": eso lo decide el usuario tras sus verificaciones.
