@@ -49,6 +49,18 @@ Sigue las instrucciones de instalación en [orquestra.me/mcp](https://orquestra.
 
 Sin el MCP, las skills se detienen y te lo dicen; no inventan un sustituto.
 
+## Datos y servicios externos
+
+El plugin no trae servidores MCP propios. Las skills trabajan con el **MCP de Orquestra** que instala cada usuario, y por él leen y escriben datos en **Orquestra** (`api.orquestra.me`):
+
+- Leen tareas, docs, módulos, miembros del proyecto (nombres) y comentarios.
+- Escriben tareas, checklist, comentarios, verificaciones, changelog y notas.
+- Orquestra guarda esos datos mientras exista el proyecto. Detalle en el [aviso de privacidad](https://www.orquestra.me/privacidad).
+- `/vigia instalar` instala el agente `orquestra-qa-agent` (npm), que consulta los eventos del proyecto en la misma API.
+- Algunas auditorías (`orquestra-seo`, `orquestra-marca`) hacen peticiones de solo lectura (`curl`, `dig`) a los sitios del propio usuario.
+
+Ningún otro servicio recibe datos.
+
 ## Instalación
 
 ### Como plugin (recomendado)
