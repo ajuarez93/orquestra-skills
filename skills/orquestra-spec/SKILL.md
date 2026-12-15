@@ -68,3 +68,4 @@ Lo ideal es el MCP 1.87.0 o posterior. Con uno anterior, sigue el flujo y dile a
 - Salida corta; acota los comandos (`head`, `tail`, `grep -c`) y no vuelques archivos grandes.
 - Completa en Orquestra todo campo que puedas llenar con datos reales; lo que no sepas queda vacío y lo dices.
 - Sigue las reglas de commits y atribución del usuario o del proyecto.
+- Si necesitas que el usuario decida y está en la conversación, pregúntale en el chat (`AskUserQuestion` con 2-4 opciones, o texto si no hay opciones) en vez de `set_waiting_decision`; usa `set_waiting_decision` solo si vas a terminar sin respuesta, y con `options`.

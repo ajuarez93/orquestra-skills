@@ -82,10 +82,15 @@ Lista los relevos pendientes del proyecto configurado en el MCP (uno solo; vario
 
 0. **Sin folio.** Haz el paso 1 del modo listar. Con una sola tarea, retómala. Con varias, muestra la lista y pregunta cuál retomar. Con cero, di "No hay relevos pendientes." y detente.
 
+0b. **Decisiones pendientes.** Si `get_project_context` trae `pendingDecisions`, pregunta cada una en el chat y regístrala con `resolve_waiting_decision`. Si responde 409 `no_waiting_decision`, otra sesión ya la resolvió: dilo y sigue.
+
 1. `get_task` del folio (muestra su url al usuario, con el mismo origen que en el modo listar) y `list_task_comments` con `kind: "handoff", limit: 1, order: "desc"`: es el último relevo. Luego `list_task_comments` con `limit: 10, order: "desc"` para ver lo que se comentó después de él. Si no hay ningún relevo marcado, o el MCP no acepta esos parámetros, usa el último comentario que empiece con "Relevo" (pide más con un `limit` mayor si no aparece). No releas el historial ni archivos que el relevo no mencione.
 2. Comprueba que la rama y el worktree del relevo existen y que no hay otro agente activo (`activeAgents`); si hay, avisa y no sigas en paralelo.
 3. Marca presencia (`set_task_presence` con la rama y `resumeHandoff: true`, que marca el relevo como retomado y lo saca de `hasHandoff`; si el MCP es anterior y no acepta `resumeHandoff`, mándala sin él) y di en dos líneas dónde quedó y cuál es el siguiente paso; sigue desde ahí. Si el relevo deja algo para el usuario, pregúntalo antes de avanzar en esa parte.
 4. **Registra la sesión nueva.** Lee `~/.orquestra/sessions.json`, confirma al usuario en una línea la carpeta (`cwd`) y la sesión anterior si había entrada del folio, y corre el comando de "Registrar la sesión": reemplaza la entrada de esa máquina con la sesión actual.
+
+## Reglas
+- Si necesitas que el usuario decida y está en la conversación, pregúntale en el chat (`AskUserQuestion` con 2-4 opciones, o texto si no hay opciones) en vez de `set_waiting_decision`; usa `set_waiting_decision` solo si vas a terminar sin respuesta, y con `options`.
 
 ## Cuándo NO usarla
 Preguntas sueltas o sesiones de un solo paso: no hay estado que dejar.
