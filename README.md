@@ -15,6 +15,10 @@ Para skills de uso general (que no dependen de Orquestra) mira [claude-skills](h
 | [orquestra-seo](skills/orquestra-seo/) | SEO y crecimiento con herramientas gratuitas, registrado en Orquestra. `auditar <dominio>` verifica en frío (host canónico, metadatos por página, sitemap, JSON-LD, favicons, DNS y correo, Core Web Vitals) y guarda la tabla como nota; `plan` la convierte en spec y tareas por entregable; `consola` guía Search Console, GA4 y DNS con tu Chrome y guarda los IDs con `set_tracking_ids`. Incluye `references/checklist.md` con cada punto, su porqué y cómo detectarlo. |
 | [orquestra-tokens](skills/orquestra-tokens/) | Estandarización de estilos con los design tokens de Orquestra. `auditar [web\|ios\|android\|ruta]` detecta (solo lectura) colores, radios, espaciados, fuentes y sombras escritos a mano fuera de la fuente de tokens, los clasifica (exacto, cercano, sin token, permitido), propone el token que toca y registra la deriva y una nota mensual de cobertura; `corregir` aplica los reemplazos seguros con un commit por plataforma; `proponer` arma los tokens nuevos que faltan, con tu visto bueno. Sirve para web (CSS, JSX, Tailwind), iOS, Android, landings y artifacts HTML. Incluye `references/patrones.md` con los comandos de barrido. |
 | [orquestra-marca](skills/orquestra-marca/) | Presencia de marca consistente en landing, tiendas y redes. `ficha` crea la ficha de marca canónica (nombre, descripciones por límite, avatar con hash, enlace, paleta y lugares públicos) como conocimiento del workspace; `auditar` compara landing, App Store, Google Play y perfiles sociales contra ella y guarda la tabla como nota con una tarea por lugar con diferencias; `corregir` prepara los textos ya recortados y el orden de cambios para hacerlos con tu Chrome (tú inicias sesión y guardas). Incluye `references/lugares.md` con campos, límites y tamaños por plataforma. |
+| [cerrar](skills/cerrar/) | Despliega y registra una tarea ya construida: `/cerrar <folio>` lee alcance y commits, hace fast-forward a main y corre pruebas, despliega cada plataforma con su mecanismo (SAM, `npm publish`, push a main en Amplify, `/publicar` para móvil), confirma en vivo, llama `mark_deployed`, deja el changelog y mueve la tarea a En revisión (nunca a Listo). Pregunta qué hacer con las plataformas del alcance sin cambio. |
+| [paridad](skills/paridad/) | `/paridad <folio>` crea las tareas hermanas de iOS y Android a partir de una tarea web con commit: busca los archivos equivalentes en cada app, crea una hermana por app (`parityOf`, scope, módulo, Problema y Criterios, checklist y verificación en dispositivo físico) y quita iOS y Android del alcance de la tarea web. Con `--construir` lanza un subagente por app. |
+| [vigia](skills/vigia/) | Deja corriendo el vigía del agente de QA en la Mac como LaunchAgent. `/vigia instalar` comprueba el paquete, escribe el plist (con tu confirmación), lo carga con `launchctl`, revisa el log, registra la sesión y hace una prueba de punta a punta; `/vigia estado` muestra proceso, log y sesiones; `/vigia quitar` lo detiene y borra el plist. |
+| [verificar](skills/verificar/) | `/verificar [folio]` junta las verificaciones pendientes de las tareas En revisión, las agrupa por plataforma y antigüedad, te muestra los pasos y pregunta el resultado en el chat (aprobada, fallida o saltar). Registra con `update_verification` solo con tu respuesta, crea la tarea del bug de cada fallida y cierra con un resumen. |
 
 ## Agentes
 
@@ -72,6 +76,10 @@ cp -r orquestra-skills/skills/publicar ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-seo ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-tokens ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-marca ~/.claude/skills/
+cp -r orquestra-skills/skills/cerrar ~/.claude/skills/
+cp -r orquestra-skills/skills/paridad ~/.claude/skills/
+cp -r orquestra-skills/skills/vigia ~/.claude/skills/
+cp -r orquestra-skills/skills/verificar ~/.claude/skills/
 
 # Agentes (opcional)
 cp orquestra-skills/agents/*.md ~/.claude/agents/
