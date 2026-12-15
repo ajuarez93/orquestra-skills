@@ -10,7 +10,7 @@ La paridad móvil es prioridad. Cuando una tarea web termina, las hermanas de iO
 
 ## Requisitos
 - El **MCP de Orquestra** conectado, con `get_task`, `list_distributions`, `list_modules`, `create_task` y `update_task`. Si no están, **detente** y dilo.
-- Los repos de las apps (`orquestra-ios`, `orquestra-android`) como carpetas hermanas del repo web. Si no las encuentras, pregunta la ruta.
+- Los repos de las apps de iOS y Android en local. Búscalos por el repo de cada distribución (`list_distributions`) o como carpetas hermanas del repo web; si no los encuentras, pregunta la ruta.
 - Las reglas del usuario (CLAUDE.md de cada repo) mandan sobre esta skill.
 
 ## Reglas

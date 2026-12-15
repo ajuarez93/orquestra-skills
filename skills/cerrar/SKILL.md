@@ -48,17 +48,19 @@ Por cada plataforma que sí cambió:
 
 ### 4. Desplegar según el mecanismo
 
-| Plataforma | Despliegue | Confirmación en vivo |
+El mecanismo de cada repo sale de su CLAUDE.md o README (sección de despliegue). Si no lo dice, pregunta; no lo adivines. Mecanismos comunes:
+
+| Mecanismo | Despliegue | Confirmación en vivo |
 |---|---|---|
-| infra (SAM) | `sam build` y `sam deploy --config-file <repo>/samconfig.toml --profile orquestra-deploy`, desde el worktree limpio | Stack en `UPDATE_COMPLETE` |
-| MCP y qa-agent | Sube `version` en `package.json`, agrega las novedades y corre `npm publish` | Repite `npm publish`: responde "cannot publish over" |
-| web, landing, admin | Push a `main` (Amplify despliega solo) | El commit corto aparece en el JS servido |
+| AWS SAM | `sam build` y `sam deploy --config-file <repo>/samconfig.toml`, con el perfil que diga el repo, desde el worktree limpio | Stack en `UPDATE_COMPLETE` |
+| Paquete npm | Sube `version` en `package.json`, agrega las notas de versión y corre `npm publish` | Repite `npm publish`: responde "cannot publish over" |
+| Hosting que despliega al hacer push (Amplify, Vercel, Netlify…) | Push a la rama de producción | El commit corto aparece en el JS servido |
 | iOS y Android | `/publicar ios` o `/publicar android` | Lo confirma `/publicar` |
 
 Notas por mecanismo:
-1. **SAM.** Usa siempre `--config-file <repo>/samconfig.toml` con ruta absoluta del repo. Si usas `--build-dir` fuera del repo, sin `--config-file` falla con "samconfig.toml no encontrado". El perfil es `orquestra-deploy`; el predeterminado apunta a otra cuenta. Pide el visto bueno si el proyecto lo pide.
+1. **SAM.** Usa siempre `--config-file <repo>/samconfig.toml` con ruta absoluta del repo. Si usas `--build-dir` fuera del repo, sin `--config-file` falla con "samconfig.toml no encontrado". Usa el perfil de AWS que indique el repo (en `samconfig.toml` o su CLAUDE.md); el perfil predeterminado puede apuntar a otra cuenta. Pide el visto bueno si el proyecto lo pide.
 2. **npm.** `npm view <paquete> version` puede tardar en mostrar la versión nueva. No lo uses como prueba única: repite `npm publish`. Si responde "cannot publish over", la versión existe. Si el token no tiene permiso de escritura, deja la versión subida, avisa al usuario y espera.
-3. **Amplify.** Antes del push corre lint, tests y build del repo. Para confirmar, pide la página, busca la referencia al JS (`grep -o 'assets/[^"]*\.js' | head`) y busca el commit corto de 7 caracteres en ese JS con `grep -c`. Si aún no aparece, espera y repite unas pocas veces con pausa; no declares éxito sin verlo.
+3. **Hosting por push.** Antes del push corre lint, tests y build del repo. Para confirmar, pide la página, busca la referencia al JS (`grep -o 'assets/[^"]*\.js' | head`) y busca el commit corto de 7 caracteres en ese JS con `grep -c`. Si aún no aparece, espera y repite unas pocas veces con pausa; no declares éxito sin verlo.
 
 ### 5. Registrar en Orquestra
 Solo con la confirmación en vivo de cada plataforma:
