@@ -42,7 +42,7 @@ Una plataforma del alcance sin cambio en el commit (por ejemplo iOS y Android ag
 ### 3. Antes de cada despliegue
 Por cada plataforma que sí cambió:
 1. Fast-forward a `main`: `git fetch` y `git merge --ff-only`. Si no es posible, **detente** y dilo.
-2. Corre las pruebas del repo (las que diga su CLAUDE.md). Si fallan, **detente**.
+2. Corre las pruebas del repo (las que diga su CLAUDE.md). Aquí sí va la suite completa: es la excepción explícita, porque durante la construcción solo se corrieron las pruebas de la sección tocada. Si fallan, **detente**.
 3. Si el proyecto pide visto bueno, pregunta antes de seguir y di qué se va a desplegar.
 4. Define el sha exacto. Despliega desde un worktree limpio de ese sha (`git worktree add --detach <dir> <sha>`).
 

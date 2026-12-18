@@ -15,7 +15,7 @@ Folio, id de la tarea y de su spec, repo y worktree donde trabajar, rama, y qué
 - Estatus de uno en uno y siempre con `comment`; fija `branch` y `builtByModel` (tu id de modelo) al pasar a En progreso, si el MCP lo acepta. Nunca a "Listo".
 - Al tomar una tarea, registra tu sesión (ver `/relevo`, "Registrar la sesión"), con el `label` de tu presencia.
 - Checklist: marca cada ítem con `update_checklist_item` al terminarlo. Lo que ya no aplica va con `skipped` y motivo.
-- Antes de commit corre lint, tests y validaciones del repo. Liga el commit con `update_task` (`commit` con sha y mensaje, `commitCount`). Para pasar a En revisión el checklist debe estar resuelto.
+- Antes de commit corre lint y las pruebas de la sección tocada, no la suite completa: ubica la sección por las rutas del diff (`git diff --name-only`) y corre solo sus pruebas (e2e de esa sección si el repo las tiene; si no, las unitarias de la carpeta, por ejemplo `npx vitest run <ruta>`). La suite completa es la excepción y se dice en el comentario: el cambio cruza secciones, toca código compartido (helpers, store, reglas, schema), o el usuario la pide. Antes de fusionar a main la corre `/cerrar`, no tú. Corre además las validaciones del repo. Liga el commit con `update_task` (`commit` con sha y mensaje, `commitCount`). Para pasar a En revisión el checklist debe estar resuelto.
 - Registra con `create_changelog_entry` (repo owner/name y taskId) y las pruebas humanas con `add_verification`.
 - Commits en español, sin firma ni mención de Claude o Anthropic.
 - Español neutro, frases cortas.

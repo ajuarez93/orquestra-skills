@@ -1,6 +1,6 @@
 {
   "name": "orquestra",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "description": "Skills de Claude Code que trabajan con Orquestra y su servidor MCP: spec antes de código, contraste de documentos contra el código real, relevo de sesión en la tarea, cierre y despliegue de tareas, tareas de paridad para iOS y Android, verificaciones pendientes, el vigía de eventos, auditoría de SEO, design tokens y presencia de marca, más agentes por rol (planeador, revisor, constructor, ayudante, vigía) y el roster por modelo.",
   "author": {
     "name": "Alfonso Juarez",
