@@ -4,12 +4,40 @@ Skills de [Claude Code](https://claude.com/claude-code) hechas para trabajar **c
 
 Para skills de uso general (que no dependen de Orquestra) mira [claude-skills](https://github.com/ajuarez93/claude-skills).
 
+## Recién instalado: qué usar en cada paso
+
+Tú pides en el chat. La sesión principal (el orquestador) reparte el trabajo. Empieza con `/orquestra-roster`.
+
+| Cuando quieres | Quién lo hace | Qué escribes o pides | Qué recibes |
+|---|---|---|---|
+| Empezar el día | Sesión principal | «¿Cómo va el proyecto?» (lee `get_project_context`) | Lo pendiente, lo atorado y lo que espera tu sí |
+| Una idea o algo grande | Planeador y revisor | `/orquestra-spec <tu idea>` | Un plan escrito y revisado; con tu aprobación, la tarea |
+| Algo chico o un bug | Sesión principal | «Crea la tarea de este error» | Una tarea con el problema y cuándo está resuelto |
+| Que se construya | Constructor | «Construye ORQ-12» | El cambio en su propia rama y carpeta, con sus pruebas |
+| Lo mismo en iOS y Android | Sesión principal (y un agente por app) | `/paridad ORQ-12`, con `--construir` si quieres que las haga | Una tarea por app |
+| Publicarlo | Sesión principal | `/cerrar ORQ-12`; para TestFlight o Play, `/publicar` (plugin aparte) | El cambio en vivo y la tarea En revisión |
+| Probarlo | Tú | `/verificar ORQ-12` | Los pasos a probar; tú dices si pasó |
+| Pausar o cambiar de modelo | Sesión principal | `/relevo ORQ-12`, y luego `/relevo retomar ORQ-12` | El punto donde quedaste, guardado en la tarea |
+| Saber qué está atorado | Vigía | «¿Qué está estancado?» | Una línea por tarea; no cambia nada |
+
+Instalado como plugin, los comandos llevan el prefijo `orquestra:` (por ejemplo `/orquestra:cerrar`).
+
+### Un ejemplo de punta a punta
+
+1. **Idea.** Escribes: `/orquestra-spec exportar las tareas a CSV`.
+2. **Spec.** Recibes un veredicto y, si hace falta, preguntas. El plan queda en un documento de Orquestra, revisado por un agente que no vio tu conversación. Lo apruebas en la web y se crea la tarea, por ejemplo `ORQ-12`.
+3. **Construir.** Pides: «Construye ORQ-12». El constructor trabaja en una rama aparte, prueba y deja el commit en la tarea.
+4. **Cerrar.** Escribes: `/cerrar ORQ-12`. Fusiona, despliega, confirma en vivo y pasa la tarea a En revisión.
+5. **Verificar.** Escribes: `/verificar ORQ-12`. Sigues los pasos y respondes. Nada se aprueba sin tu respuesta.
+
+La sesión principal no escribe el código de la tarea, no aprueba por ti y no salta las compuertas sin tu sí.
+
 ## Skills
 
 | Skill | Qué hace |
 |---|---|
 | [orquestra-spec](skills/orquestra-spec/) | Spec con criterios de aceptación **antes** de construir una tarea grande: veredicto previo de la idea (`go`, `needs-clarification` o `kill`), la spec como doc en Orquestra, revisión en frío por un subagente que no ve tu conversación, tu aprobación, y la tarea creada con checklist y una verificación por criterio. Incluye el modo `drift`, que contrasta un doc (CLAUDE.md, README, ficha de módulo) o las convenciones del proyecto con el código real. |
-| [orquestra-roster](skills/orquestra-roster/) | Muestra el roster de agentes por rol y modelo con su cadena de relevo, detecta el modelo actual y avisa si no es el recomendado para orquestar. |
+| [orquestra-roster](skills/orquestra-roster/) | Muestra el roster de agentes por rol y modelo con su cadena de relevo y qué usar en cada paso, detecta el modelo actual y avisa si no es el recomendado para orquestar. |
 | [relevo](skills/relevo/) | Al pausar o cerrar una sesión deja en la tarea un comentario corto con estado, decisiones y siguiente paso, y suelta la presencia; también registra la sesión por folio en `~/.orquestra/sessions.json` (local, opcional) para que el vigía del agente de QA pueda despertarla. `/relevo` sin argumentos lista los relevos pendientes y `/relevo retomar [folio]` arranca la sesión nueva desde ese comentario en vez de arrastrar el historial. |
 | [orquestra-seo](skills/orquestra-seo/) | SEO y crecimiento con herramientas gratuitas, registrado en Orquestra. `auditar <dominio>` verifica en frío (host canónico, metadatos por página, sitemap, JSON-LD, favicons, DNS y correo, Core Web Vitals) y guarda la tabla como nota; `plan` la convierte en spec y tareas por entregable; `consola` guía Search Console, GA4 y DNS con tu Chrome y guarda los IDs con `set_tracking_ids`. Incluye `references/checklist.md` con cada punto, su porqué y cómo detectarlo. |
 | [orquestra-tokens](skills/orquestra-tokens/) | Estandarización de estilos con los design tokens de Orquestra. `auditar [web\|ios\|android\|ruta]` detecta (solo lectura) colores, radios, espaciados, fuentes y sombras escritos a mano fuera de la fuente de tokens, los clasifica (exacto, cercano, sin token, permitido), propone el token que toca y registra la deriva y una nota mensual de cobertura; `corregir` aplica los reemplazos seguros con un commit por plataforma; `proponer` arma los tokens nuevos que faltan, con tu visto bueno. Sirve para web (CSS, JSX, Tailwind), iOS, Android, landings y artifacts HTML. Incluye `references/patrones.md` con los comandos de barrido. |
