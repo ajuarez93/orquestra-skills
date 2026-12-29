@@ -1,0 +1,128 @@
+---
+name: orquestra-ux
+description: "Experiencia de usuario como convención permanente del proyecto, registrada en Orquestra (requiere el MCP de Orquestra). Úsala cuando el usuario hable de UX, UI, usabilidad, experiencia de usuario, que la app sea fácil de usar o de entender, usuario objetivo, lenguaje de la interfaz, accesibilidad, WCAG, auditoría de pantallas o revisión visual de un cambio, o invoque /orquestra-ux. `perfil` define para quién es la app y lo guarda como convención que los agentes reciben solos; `auditar [web|ios|android|<url>]` hace que un agente sin contexto use la app como usuario nuevo y entrega hallazgos por impacto, gravedad y esfuerzo; `disenar <folio>` propone la pantalla antes de construirla; `revisar <folio>` revisa un cambio de frontend contra el perfil antes de aprobarlo; `contrastar` cruza las hipótesis del perfil con entrevistas. No la uses para colores o medidas a mano (eso es orquestra-tokens), para código sin interfaz ni para rediseñar sin diagnóstico."
+version: 0.1.0
+---
+
+# orquestra-ux
+
+**Regla fija: una función no está terminada porque funciona; está terminada cuando la persona para quien se hizo la entiende y la usa sin ayuda.** Este skill reemplaza el prompt largo de UX que se pega en cada proyecto: guarda para quién es la app en [Orquestra](https://orquestra.me), audita lo que ya existe con ojos nuevos y revisa cada cambio de interfaz contra ese perfil. Pedido por José el 29 dic 2026. Responde en el idioma del usuario.
+
+## Requisitos
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `get_coding_context`, `create_doc`, `list_distributions`, `create_task`, `add_verification`, `create_note` y `search`. Si no están, ve a «Si el MCP es viejo».
+- Para `auditar` y `revisar`: una forma de **usar la app de verdad** (navegador, simulador o emulador) y un **usuario de prueba con datos**. Nunca uses la cuenta real del usuario ni datos de clientes; si no hay usuario de prueba, pídelo.
+- Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
+
+## Cuándo NO usarla
+Código sin interfaz, colores y medidas escritos a mano (`/orquestra-tokens`), textos de marketing y fichas de tienda (`/orquestra-marca`), y cambios de una línea. Dilo en una línea y sigue el flujo normal.
+
+## Cómo llega sola a los agentes
+El perfil de UX es un doc `type: convention` de Orquestra con `appliesTo` en las distribuciones de frontend. Orquestra entrega las convenciones con `get_coding_context` cuando una tarea pasa a En progreso y al crear su rama. Por eso, después de `perfil`, quien construya o revise interfaz recibe las reglas sin que nadie las pegue. `get_coding_context` tiene un tope de caracteres (6000 por defecto): **el perfil no pasa de 2500 caracteres**; el detalle va en un doc aparte enlazado.
+
+## Quién hace cada parte
+Cuatro papeles permanentes, cada uno con su agente del plugin (`agents/`). La sesión principal reparte y pide los vistos buenos; no hace el trabajo de un papel si su agente está disponible.
+
+| Papel | Agente | Modo | Entrega |
+|---|---|---|---|
+| Investigación (UX Researcher) | `investigador-ux` | `perfil`, `contrastar` | Perfil de UX y tabla de hipótesis contra entrevistas |
+| Diseño (UI/UX Designer) | `disenador-ux` | `disenar` | Propuesta de pantalla antes de construir |
+| Frontend (Frontend Engineer) | `constructor` | (construye la tarea) | El cambio, con el perfil como criterio de aceptación |
+| Calidad (UX Quality Reviewer) | `revisor-ux` | `auditar`, `revisar` | Hallazgos de uso real, sin conocer el proyecto |
+
+Quien diseña o construye una pantalla no la revisa: la revisión siempre va con `revisor-ux` en un contexto nuevo. Si los agentes no están instalados, lanza un subagente genérico con el mismo brief y dilo una vez.
+
+## Tools del MCP que usa
+Confirmadas (descripción y parámetros leídos): `get_project_context`, `get_coding_context` (`taskId`, `distributionIds`, `q`, `budget`), `create_doc` (`type: "convention"`, `appliesTo.distributionIds`, `reviewIntervalDays`, `moduleId`), `list_distributions`, `list_modules`, `search`, `create_task`, `get_task`, `add_verification` (`platform`, `instructions`, `mode`), `list_activities`, `list_design_components`, `list_design_nav`.
+No leídas: `update_doc`, `get_doc`, `create_note`, `update_note`, `list_notes`, `list_design_tokens`. Abre su esquema antes de usarlas.
+
+## Modo perfil: `/orquestra-ux perfil`
+
+Define para quién es la app. Sin perfil, `auditar` y `revisar` no tienen contra qué medir.
+
+1. **Busca uno existente.** `get_coding_context` con `q: "UX"` y `search` (`types: ["doc"]`) por `Perfil de UX`. Si existe, muéstralo y pregunta qué cambia; no crees otro.
+2. **Propón antes de preguntar.** Lanza `investigador-ux` para el borrador (o hazlo tú si el proyecto es chico): lee `get_project_context` (descripción, plataformas) y los docs que hablen de usuarios. Con eso llena un borrador de `references/perfil-plantilla.md`. Lo que no esté escrito en el proyecto **no se inventa**: queda como pregunta.
+3. **Pregunta lo que falta**, en una sola ronda y con opciones cuando las haya:
+   - Usuario principal: qué puesto tiene, qué decide con la app y qué **no** sabe (el conocimiento que no se le puede exigir).
+   - Usuario secundario: quién necesita el detalle avanzado.
+   - Las 5 a 7 preguntas que la app le debe responder rápido («¿qué está pasando?», «¿me afecta?», «¿qué reviso ahora?»).
+   - Dispositivo principal y dispositivo de consulta rápida.
+   - Productos de referencia y **qué principio** se toma de cada uno. No se copian interfaces.
+   - Palabras internas (nombres de tablas, modelos, procesos) que no deben aparecer en la interfaz, con el término que sí entiende el usuario.
+4. **Marca el origen de cada afirmación** sobre el usuario: `(confirmado: <fuente>)` si sale de una entrevista o dato registrado; `(hipótesis)` si la dijo el equipo. `contrastar` trabaja sobre las hipótesis.
+5. **Visto bueno y guardado.** Muestra el perfil y espera la aprobación. Con ella, `create_doc`: título `Perfil de UX – <proyecto>`, `type: "convention"`, `appliesTo.distributionIds` con las distribuciones de frontend de `list_distributions` (web, iOS, Android; no API ni infraestructura), `reviewIntervalDays: 90` y `moduleId` si hay un módulo de diseño. Pega al usuario la URL del doc.
+6. **Comprueba que llega.** `get_coding_context` con una de esas distribuciones debe devolver el perfil en `conventions` y no en `truncated`. Si sale truncado, recórtalo.
+
+Los principios generales (jerarquía, estados, accesibilidad, divulgación progresiva) están en `references/principios.md` y **no se copian al perfil**: el perfil lleva solo lo propio del proyecto y la línea de criterios de aceptación de la plantilla.
+
+## Modo auditar: `/orquestra-ux auditar [web|ios|android|<url>]`
+
+Diagnóstico y **solo lectura**: no edites código ni rediseñes. Sin argumento, pregunta la plataforma.
+
+1. **Perfil.** Léelo con `get_coding_context`. Si no existe, **detente** y propón `perfil`.
+2. **Inventario de pantallas.** `list_design_nav` (`platform`, `tree: true`) si el proyecto lo tiene registrado; si no, las rutas del repo (router en web, vistas en iOS, destinos de navegación en Android) con comandos acotados. Entrega la lista y cuántas son.
+3. **Agente independiente.** Lanza `revisor-ux` (un contexto nuevo, **sin información del proyecto**) con el brief de `references/principios.md` («Brief del auditor»). El brief lleva solo: el papel del usuario principal en una frase, cómo entrar (URL o app, y el usuario de prueba) y las preguntas del perfil como encargos («averigua qué está pasando hoy y si te afecta»). **No le expliques la app, no le des el mapa de pantallas ni el código**: lo que no encuentre o no entienda es el hallazgo. Más de 12 pantallas: un agente por sección.
+   - Web: navegador en una pestaña nueva. Para el ancho móvil usa emulación o un marco de 390 px; no cambies el tamaño de la ventana del usuario.
+   - iOS y Android: simulador o emulador. Lo visto ahí **no cuenta como verificado en dispositivo**; dilo.
+   - Si no hay forma de usar la app, haz lectura de código pantalla por pantalla y marca todo el informe como `lectura de código, no uso real`.
+4. **Segunda pasada, con contexto.** Recorre tú las pantallas del inventario que el agente no alcanzó y aplica la lista por pantalla de `references/principios.md`: estados de carga, error, sin datos y éxito; accesibilidad; consistencia con `list_design_components`; palabras internas del perfil que aparecen en la interfaz (`grep` acotado sobre los textos).
+5. **Clasifica cada hallazgo** con una fila: `pantalla | hallazgo | categoría | impacto | gravedad | esfuerzo | evidencia`.
+   | Campo | Valores |
+   |---|---|
+   | Categoría | confuso, jerga, navegación, pasos de más, difícil de encontrar, inconsistencia, sin contexto, simplificable, accesibilidad, contradice lo esperado |
+   | Impacto | alto: impide responder una pregunta del perfil al usuario principal; medio: la retrasa o afecta solo al secundario; bajo: no cambia la decisión |
+   | Gravedad | bloquea (no puede seguir), estorba (sigue con esfuerzo o error), cosmético |
+   | Esfuerzo | S: menos de medio día; M: hasta 2 días; L: más, o toca varias pantallas o datos |
+   | Evidencia | captura, ruta o `archivo:línea`, y qué hizo el agente cuando se trabó |
+6. **Entrega el diagnóstico**: los 10 hallazgos de mayor impacto y gravedad, el conteo por categoría y por pantalla, y las recomendaciones en orden (primero alto impacto con esfuerzo S). Marca aparte lo que propone **quitar** algo: ninguna función útil se elimina sin decisión del usuario. **Detente aquí y pide el visto bueno.**
+7. **Registra en Orquestra** (con el visto bueno):
+   - Nota `UX: auditoría – <plataforma> – AAAA-MM-DD` con la tabla completa y los conteos. Sirve para comparar la siguiente auditoría.
+   - **Sin backlog paralelo.** Por cada hallazgo aprobado, `search` primero: si ya hay una tarea abierta, agrégale el hallazgo; si no, `create_task` en el módulo de esa pantalla, con `dueDate` real, tag `ux`, `relatedTo` la nota, alcance por distribución y una verificación con los pasos para comprobarlo. Una tarea = un entregable; varios hallazgos de la misma pantalla y el mismo arreglo van juntos, los demás aparte.
+   - Los hallazgos de color, radio o espaciado a mano no van aquí: `/orquestra-tokens auditar`.
+
+## Modo disenar: `/orquestra-ux disenar <folio>`
+
+Para una tarea que crea una pantalla o cambia su estructura. Va **antes** de construir. No aplica a un ajuste de texto o de estilo.
+
+1. `get_task`. Si la tarea no dice qué problema del usuario resuelve, pregúntalo antes de seguir.
+2. Lanza `disenador-ux` con el folio, la plataforma, la app y lo que queda fuera. Entrega el doc `Diseño: <pantalla> – <folio>` con propósito, estructura, estados, textos, componentes y criterios de aceptación.
+3. Muestra al usuario las decisiones principales, los componentes nuevos que pide y las preguntas abiertas, con la URL del doc. **Espera el visto bueno.**
+4. Con él, pasa los criterios de aceptación a la tarea (checklist para el trabajo, verificaciones para lo que prueba una persona) y entrega la tarea al `constructor` con el doc en el brief. Si la tarea es grande, este doc es parte de su spec (`/orquestra-spec`).
+
+## Modo revisar: `/orquestra-ux revisar <folio>`
+
+Revisión visual y funcional de un cambio de frontend, antes de pasar la tarea a En revisión.
+
+1. `get_task` y `get_coding_context` con `taskId`. Ubica las pantallas tocadas con `git diff --name-only` contra la rama base.
+2. **Usa el cambio** en la app (mismas vías que `auditar`): lanza `revisor-ux` con el papel del usuario principal y, como encargos, lo que la tarea permite hacer ahora. No basta leer el diff.
+3. **Aplica la lista por pantalla** de `references/principios.md` y los criterios de la spec. Cada punto: `cumple`, `no cumple` o `no verificado`, con evidencia.
+4. **Lo que no cumple:** si está dentro del alcance de la tarea, se corrige en la misma tarea (ítem de checklist nuevo); si es de otra pantalla o ya existía, `create_task` aparte. No amplíes el alcance por tu cuenta.
+5. **Verificaciones.** Una `add_verification` por plataforma con pasos concretos para una persona: qué abrir, con qué usuario, qué hacer y qué debe entender sin ayuda. Incluye el ancho móvil y el recorrido con teclado cuando apliquen. **Nunca las apruebes tú**: lo que viste en emulador, simulador o tu navegador no reemplaza a la persona.
+6. Deja el resultado en un `comment` de la tarea: puntos revisados, lo corregido y lo que quedó como tarea nueva (con folio).
+
+## Modo contrastar: `/orquestra-ux contrastar [folio o búsqueda]`
+
+Cruza las hipótesis del perfil con lo que dijeron usuarios reales.
+
+Lo hace `investigador-ux` con este encargo:
+
+1. Lee el perfil y lista las afirmaciones con `(hipótesis)`.
+2. Busca la evidencia en Orquestra: la tarea o el folio que dio el usuario, `list_activities` (`status: "done"`) y `search` (`types: ["activity", "note", "doc"]`) por entrevista, usuario o prueba. Si no hay entrevistas registradas, dilo y detente: no supongas lo que diría un usuario.
+3. Tabla `hipótesis | evidencia (quién, cuándo, cita) | veredicto`: `confirmada`, `refutada` o `sin evidencia`.
+4. Con el visto bueno, actualiza el perfil: lo confirmado cambia a `(confirmado: <fuente>)`, lo refutado se corrige y los hallazgos de la última auditoría que dependían de esa hipótesis se señalan para revisar su prioridad.
+
+## Sistema de diseño
+Este skill no crea otro. Usa lo que Orquestra ya registra: tokens (`list_design_tokens`, `/orquestra-tokens`), componentes (`list_design_components`) y navegación (`list_design_nav`). Regla al construir: **primero el componente que ya existe**; uno nuevo solo si ninguno sirve, y se registra. Si el proyecto no tiene nada registrado, dilo y propón el inventario inicial con `/orquestra-tokens proponer`.
+
+## Si el MCP es viejo
+- **Sin `get_coding_context`** (anterior a 1.87.0): las convenciones no llegan solas. Guarda el perfil como doc normal, dilo **una sola vez** y pide que se cite en el CLAUDE.md del repo hasta actualizar el MCP.
+- **Sin `list_design_nav` o `list_design_components`:** saca el inventario del repo y dilo.
+- **Sin `create_note`:** deja la tabla de la auditoría en un doc o en el chat.
+
+## Reglas
+- **No inventes** usuarios, citas ni hallazgos. Cada hallazgo lleva evidencia; lo no comprobado se marca `no verificado`.
+- **Primero el diagnóstico.** `auditar` no cambia código; ningún rediseño ni tarea sin el visto bueno.
+- **No elimines funciones útiles**: quitar algo es decisión del usuario.
+- El auditor independiente no recibe explicaciones de la app. Si se las das, la auditoría deja de valer.
+- Salida acotada: `head`, `grep -c`, `-m`; nunca listas completas ni archivos enteros en el chat.
+- En Orquestra llena todo campo para el que tengas dato real (módulo, tags, alcance, rama, commit); lo que no sepas queda vacío y lo dices.
+- Responde en el idioma del usuario. Español neutro si es español.
