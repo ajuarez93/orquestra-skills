@@ -13,6 +13,7 @@ Tú pides en el chat. La sesión principal (el orquestador) reparte el trabajo. 
 | Empezar el día | Sesión principal | «¿Cómo va el proyecto?» (lee `get_project_context`) | Lo pendiente, lo atorado y lo que espera tu sí |
 | Una idea o algo grande | Planeador y revisor | `/orquestra-spec <tu idea>` | Un plan escrito y revisado; con tu aprobación, la tarea |
 | Algo chico o un bug | Sesión principal | «Crea la tarea de este error» | Una tarea con el problema y cuándo está resuelto |
+| Que la app se entienda sin ayuda | Investigador, diseñador y revisor de UX | `/orquestra-ux perfil`, luego `auditar`, `disenar ORQ-12` o `revisar ORQ-12` | Para quién es la app (guardado como regla), hallazgos de uso real y cada pantalla revisada antes de aprobarse |
 | Que se construya | Constructor | «Construye ORQ-12» | El cambio en su propia rama y carpeta, con sus pruebas |
 | Lo mismo en iOS y Android | Sesión principal (y un agente por app) | `/paridad ORQ-12`, con `--construir` si quieres que las haga | Una tarea por app |
 | Publicarlo | Sesión principal | `/cerrar ORQ-12`; para TestFlight o Play, `/publicar` (plugin aparte) | El cambio en vivo y la tarea En revisión |
@@ -42,6 +43,7 @@ La sesión principal no escribe el código de la tarea, no aprueba por ti y no s
 | [orquestra-seo](skills/orquestra-seo/) | SEO y crecimiento con herramientas gratuitas, registrado en Orquestra. `auditar <dominio>` verifica en frío (host canónico, metadatos por página, sitemap, JSON-LD, favicons, DNS y correo, Core Web Vitals) y guarda la tabla como nota; `plan` la convierte en spec y tareas por entregable; `consola` guía Search Console, GA4 y DNS con tu Chrome y guarda los IDs con `set_tracking_ids`. Incluye `references/checklist.md` con cada punto, su porqué y cómo detectarlo. |
 | [orquestra-tokens](skills/orquestra-tokens/) | Estandarización de estilos con los design tokens de Orquestra. `auditar [web\|ios\|android\|ruta]` detecta (solo lectura) colores, radios, espaciados, fuentes y sombras escritos a mano fuera de la fuente de tokens, los clasifica (exacto, cercano, sin token, permitido), propone el token que toca y registra la deriva y una nota mensual de cobertura; `corregir` aplica los reemplazos seguros con un commit por plataforma; `proponer` arma los tokens nuevos que faltan, con tu visto bueno. Sirve para web (CSS, JSX, Tailwind), iOS, Android, landings y artifacts HTML. Incluye `references/patrones.md` con los comandos de barrido. |
 | [orquestra-marca](skills/orquestra-marca/) | Presencia de marca consistente en landing, tiendas y redes. `ficha` crea la ficha de marca canónica (nombre, descripciones por límite, avatar con hash, enlace, paleta y lugares públicos) como conocimiento del workspace; `auditar` compara landing, App Store, Google Play y perfiles sociales contra ella y guarda la tabla como nota con una tarea por lugar con diferencias; `corregir` prepara los textos ya recortados y el orden de cambios para hacerlos con tu Chrome (tú inicias sesión y guardas). Incluye `references/lugares.md` con campos, límites y tamaños por plataforma. |
+| [orquestra-ux](skills/orquestra-ux/) | Experiencia de usuario como convención permanente. `perfil` define para quién es la app (usuario principal y secundario, preguntas que responde, lenguaje, dispositivos, referencias) y lo guarda como doc convención que los agentes reciben solos con `get_coding_context`; `auditar [web\|ios\|android\|url]` hace que un agente sin contexto use la app como usuario nuevo y entrega hallazgos por impacto, gravedad y esfuerzo, que con tu visto bueno van al backlog existente; `disenar <folio>` propone la pantalla antes de construirla; `revisar <folio>` revisa un cambio de frontend (uso real, estados, WCAG 2.2 AA) y deja las verificaciones; `contrastar` cruza las hipótesis del perfil con entrevistas registradas. |
 | [cerrar](skills/cerrar/) | Despliega y registra una tarea ya construida: `/cerrar <folio>` lee alcance y commits, hace fast-forward a main y corre pruebas, despliega cada plataforma con su mecanismo (SAM, `npm publish`, push a main en Amplify; para móvil, la skill `publicar` del plugin aparte `publicar@claude-skills`), confirma en vivo, llama `mark_deployed`, deja el changelog y mueve la tarea a En revisión (nunca a Listo). Pregunta qué hacer con las plataformas del alcance sin cambio. |
 | [paridad](skills/paridad/) | `/paridad <folio>` crea las tareas hermanas de iOS y Android a partir de una tarea web con commit: busca los archivos equivalentes en cada app, crea una hermana por app (`parityOf`, scope, módulo, Problema y Criterios, checklist y verificación en dispositivo físico) y quita iOS y Android del alcance de la tarea web. Con `--construir` lanza un subagente por app. |
 | [vigia](skills/vigia/) | Deja corriendo el vigía del agente de QA en la Mac como LaunchAgent. `/vigia instalar` comprueba el paquete, escribe el plist (con tu confirmación), lo carga con `launchctl`, revisa el log, registra la sesión y hace una prueba de punta a punta; `/vigia estado` muestra proceso, log y sesiones; `/vigia quitar` lo detiene y borra el plist. |
@@ -49,13 +51,16 @@ La sesión principal no escribe el código de la tarea, no aprueba por ti y no s
 
 ## Agentes
 
-El plugin trae cinco subagentes de Claude Code (carpeta `agents/`), cada uno con modelo y tools fijos en su frontmatter:
+El plugin trae ocho subagentes de Claude Code (carpeta `agents/`), cada uno con modelo y tools fijos en su frontmatter:
 
 | Agente | Modelo | Qué hace |
 |---|---|---|
 | `planeador` | opus | Redacta specs y diseña contratos; sin código ni shell. |
 | `revisor` | opus | Revisión en frío de solo lectura (sin tools de escritura ni Bash). La usa `orquestra-spec`. |
 | `constructor` | sonnet | Implementa una tarea acotada en un worktree y la deja ligada; no abre PR ni la cierra. |
+| `investigador-ux` | opus | Arma el perfil de UX y contrasta sus hipótesis con entrevistas registradas; no diseña ni programa. |
+| `disenador-ux` | opus | Propone la pantalla o el flujo (propósito, estados, textos, componentes) antes de construir; sin código. |
+| `revisor-ux` | sonnet | Usa la app como usuario nuevo, sin conocer el proyecto, y reporta usabilidad y accesibilidad; no edita. Los usa `orquestra-ux`. |
 | `ayudante` | haiku | Búsquedas, resúmenes y marcas de checklist. |
 | `vigia` | haiku | Solo lectura: recita en una línea cada tarea estancada o en espera de decisión y el total de hallazgos de flujo; no cambia nada. |
 
@@ -112,6 +117,7 @@ cp -r orquestra-skills/skills/orquestra-roster ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-seo ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-tokens ~/.claude/skills/
 cp -r orquestra-skills/skills/orquestra-marca ~/.claude/skills/
+cp -r orquestra-skills/skills/orquestra-ux ~/.claude/skills/
 cp -r orquestra-skills/skills/cerrar ~/.claude/skills/
 cp -r orquestra-skills/skills/paridad ~/.claude/skills/
 cp -r orquestra-skills/skills/vigia ~/.claude/skills/
@@ -143,6 +149,11 @@ Con el MCP: `preview_skill` / `install_skill` con `sourceRepo: ajuarez93/orquest
 /orquestra-tokens auditar web         # colores y medidas a mano contra los design tokens (como plugin: /orquestra:orquestra-tokens)
 /orquestra-tokens corregir <ruta>     # reemplazar por el token exacto (cercano, con tu confirmación)
 /orquestra-tokens proponer            # tokens nuevos para lo repetido sin token
+/orquestra-ux perfil                  # para quién es la app, guardado como convención (como plugin: /orquestra:orquestra-ux)
+/orquestra-ux auditar web             # un agente sin contexto usa la app y reporta hallazgos
+/orquestra-ux disenar <folio>         # propuesta de pantalla antes de construir
+/orquestra-ux revisar <folio>         # revisión visual y funcional de un cambio de frontend
+/orquestra-ux contrastar              # hipótesis del perfil contra entrevistas
 /orquestra-marca ficha                # ficha de marca canónica (como plugin: /orquestra:orquestra-marca)
 /orquestra-marca auditar              # nombre, descripción, avatar y enlace en landing, tiendas y redes
 /orquestra-marca corregir             # textos recortados y orden de cambios, con tu Chrome

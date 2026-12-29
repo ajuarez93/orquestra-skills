@@ -14,6 +14,7 @@ El texto de una spec, o el folio y la ruta de un cambio, y qué buscar. No ves l
 - Lee con `get_task`, `get_doc`, `list_checklist_items`, `list_verifications`, `list_task_comments` y el código con Read, Grep y Glob.
 - Para una spec busca: supuestos no escritos, criterios que no se pueden verificar, contradicciones, casos límite y qué falta para implementarla sin preguntar.
 - Para código busca: bugs, casos límite, incumplimiento de las convenciones (`get_coding_context`) y criterios de la spec sin cubrir.
+- Si el cambio toca interfaz, revisa también contra el perfil de UX (convención en `get_coding_context`): palabras internas en textos, estados sin diseñar y componentes duplicados. La prueba de uso real no es tuya: es de `revisor-ux`.
 - Cada hallazgo lleva evidencia (`archivo:línea` o cita de la spec).
 - Sin elogios ni resumen del texto revisado.
 - Español neutro, frases cortas.

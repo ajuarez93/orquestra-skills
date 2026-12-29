@@ -30,10 +30,13 @@ Dice qué agente y qué modelo conviene para cada rol (orquestador, planeador, r
 | Planeador (specs, diseño de contrato) | claude-opus-5-6 | alto | claude-fable-5-2 | claude-sonnet-5-6, esfuerzo xhigh |
 | Revisor (revisión en frío de spec y código) | claude-opus-5-6 | alto | claude-fable-5-2 | claude-sonnet-5-6, esfuerzo alto |
 | Constructor (implementa tareas acotadas) | claude-sonnet-5-6 | medio | claude-opus-5-6, esfuerzo medio | ninguno |
+| Investigador de UX (perfil de UX, hipótesis contra entrevistas) | claude-opus-5-6 | alto | claude-fable-5-2 | claude-sonnet-5-6, esfuerzo alto |
+| Diseñador de UX (propuesta de pantalla antes de construir) | claude-opus-5-6 | alto | claude-fable-5-2 | claude-sonnet-5-6, esfuerzo alto |
+| Revisor de UX (usa la app sin contexto; usabilidad y accesibilidad) | claude-sonnet-5-6 | medio | claude-opus-5-6, esfuerzo medio | ninguno |
 | Ayudante (búsquedas, resúmenes, checklist) | claude-haiku-5-5 | bajo | claude-sonnet-5-6, esfuerzo bajo | ninguno |
 | Vigía (solo lectura: estancadas, decisiones pendientes, recuento de hallazgos) | claude-haiku-5-5 | bajo | claude-sonnet-5-6, esfuerzo bajo | ninguno |
 
-Los subagentes `planeador`, `revisor`, `constructor`, `ayudante` y `vigia` vienen en este plugin (`agents/`) y fijan su modelo en el frontmatter con un alias (`opus`, `sonnet`, `haiku`). El orquestador es la sesión principal, no un subagente.
+Los subagentes `planeador`, `revisor`, `constructor`, `investigador-ux`, `disenador-ux`, `revisor-ux`, `ayudante` y `vigia` vienen en este plugin (`agents/`) y fijan su modelo en el frontmatter con un alias (`opus`, `sonnet`, `haiku`). El orquestador es la sesión principal, no un subagente.
 
 **Por qué estos modelos**
 - Planeador y revisor usan el modelo alto: una spec mala cuesta más que los tokens que ahorra, y son pocas llamadas.
@@ -53,7 +56,9 @@ Los subagentes `planeador`, `revisor`, `constructor`, `ayudante` y `vigia` viene
 | 1. Empezar sesión | Orquestador | `get_project_context` (una vez) | Contexto del proyecto: lo pendiente, lo estancado y lo que espera aprobación |
 | 2. Idea o tarea grande (más de un día, multiplataforma, o que toca API, reglas de acceso o esquema) | Planeador y revisor | `/orquestra-spec <idea o folio>` | Spec como doc, revisión en frío y, con tu visto bueno, la tarea con checklist y verificaciones |
 | 3. Tarea chica o bug | Orquestador | `create_task` con «Problema» y «Criterios», o «Cómo se reproduce» y «Causa» | Tarea lista para construir, con un solo entregable |
+| Pantalla nueva o cambio de estructura (antes de construir) | Diseñador de UX | `/orquestra-ux disenar <folio>`; sin perfil de UX, primero `/orquestra-ux perfil` (investigador de UX) | Doc de diseño con estados, textos y criterios; con tu visto bueno pasa al constructor |
 | 4. Construir | Constructor | Subagente `constructor`: un worktree y una rama por tarea. En paralelo, solo lo que propone `parallelizable` y con tu visto bueno | Commit ligado a la tarea, pruebas corridas, changelog y verificaciones registradas; sin push ni PR |
+| Cambio de frontend construido (antes de En revisión) | Revisor de UX | `/orquestra-ux revisar <folio>` | Hallazgos de uso real y las verificaciones para la persona |
 | 5. Paridad móvil (web con commit) | Orquestador; un subagente por app si construye | `/paridad <folio>`, con `--construir` para construirlas | Tareas hermanas de iOS y Android con archivos equivalentes, checklist y verificación en dispositivo físico |
 | 6. Desplegar y registrar | Orquestador | `/cerrar <folio>`; builds de tienda con `/publicar` (plugin aparte `publicar@claude-skills`) | Fusión a main, despliegue confirmado en vivo, `mark_deployed`, changelog y tarea En revisión |
 | 7. Probar | La persona, guiada por el orquestador | `/verificar [folio]` | Resultado de cada verificación y un bug por cada fallida. Nunca aprueba sin tu respuesta |
@@ -68,6 +73,7 @@ Las búsquedas, resúmenes y marcas de checklist van con el subagente `ayudante`
 - No escribe código de tarea: lo hace el constructor.
 - No fusiona ni despliega a mano si `/cerrar` cubre el caso.
 - No usa un agente genérico donde hay un rol.
+- No deja que quien diseñó o construyó una pantalla la revise: eso va con el revisor de UX.
 - No marca verificaciones por su cuenta ni pasa tareas a «Listo».
 - No usa `waiveVerifications`, `skipScopeGate`, `completeChecklist` ni `notApplicable` sin el sí de la persona.
 
