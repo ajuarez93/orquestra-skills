@@ -1,8 +1,10 @@
 ---
 name: orquestra-marca
 description: "Presencia de marca consistente en landing, tiendas y redes, registrada en Orquestra (requiere el MCP de Orquestra). Úsala cuando el usuario hable de presencia de marca, perfiles de redes, bio, avatar, mismo nombre y descripción en todas las redes, ficha de App Store o Google Play, o invoque /orquestra-marca. `ficha` crea la ficha de marca canónica; `auditar` compara cada lugar público contra ella y entrega una tabla; `corregir` prepara los textos recortados y el orden de cambios para hacerlos con el usuario en Chrome. No la uses para publicar contenido, SEO técnico ni diseño de logos."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: list_channels, list_distributions, list_knowledge, create_knowledge, update_knowledge, create_note, update_note, create_task, search, update_channel, get_claqueta_brand, list_claqueta_logos, list_design_tokens, get_tracking_ids, get_project_context, list_modules -->
 
 # orquestra-marca
 

@@ -1,8 +1,10 @@
 ---
 name: orquestra-seo
 description: "SEO y crecimiento con herramientas gratuitas, registrado en Orquestra (requiere el MCP de Orquestra). Úsala cuando el usuario hable de SEO, Search Console, GA4, favicons, indexación, sitemap, DMARC o SPF de un sitio, o invoque /orquestra-seo. `auditar <dominio o distribución>` verifica en frío (solo lectura) y entrega una tabla; `plan` convierte la tabla en spec y tareas; `consola` guía Search Console, GA4 y DNS con el usuario presente. No la uses para publicidad de pago ni para contenido de redes."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: get_project_context, list_distributions, create_note, create_task, search, get_tracking_ids, get_foundations_checklist, measure_pagespeed, get_pagespeed, update_note, report_foundations, list_modules, set_tracking_ids -->
 
 # orquestra-seo
 

@@ -1,8 +1,10 @@
 ---
 name: vigia
 description: "Instala, revisa y quita el vigía de Orquestra (orquestra-qa-agent vigia) como LaunchAgent en la Mac, para que los eventos de la web despierten a la sesión de Claude Code que tiene la tarea (requiere el MCP de Orquestra y macOS). Úsala cuando el usuario pida dejar corriendo el vigía, ver si está vivo o quitarlo, o invoque /vigia instalar, /vigia estado o /vigia quitar. No la uses en otros sistemas ni para correr las pruebas de QA (eso es el daemon `start`)."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: create_task -->
 
 # vigia
 

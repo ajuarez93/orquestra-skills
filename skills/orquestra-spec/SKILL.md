@@ -1,8 +1,10 @@
 ---
 name: orquestra-spec
 description: "Spec antes de código con Orquestra (requiere el MCP de Orquestra). Úsala cuando el usuario pida especificar, diseñar o planear una tarea o idea grande (más de un día, multiplataforma, o que toque API, reglas de acceso o esquema de datos), o invoque /orquestra-spec. Redacta la spec como doc en Orquestra, la hace revisar en frío por un subagente sin contexto y, con el visto bueno del usuario, crea la tarea con checklist y verificaciones. Modo `drift`: compara un doc (CLAUDE.md, README, ficha de módulo) o las convenciones del proyecto contra el código real. No la uses para bugs pequeños, ajustes visuales ni tareas de menos de un día."
-version: 0.5.3
+version: 0.5.4
 ---
+<!-- agentes: revisor -->
+<!-- tools-mcp: get_project_context, create_doc, create_task, list_modules, get_task, list_ideas, search, update_idea, update_doc, get_doc, wait_for_events, list_tasks, get_coding_context, list_distributions, get_knowledge, update_note, create_note, set_waiting_decision -->
 
 # orquestra-spec
 

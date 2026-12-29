@@ -1,0 +1,170 @@
+// Cada prueba rompe una copia del plugin en una carpeta temporal. No usan la red ni el repo del MCP.
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { appendFileSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
+import { after, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const evals = dirname(fileURLToPath(import.meta.url))
+const origen = join(evals, '..')
+const temporales = []
+after(() => temporales.forEach(t => rmSync(t, { recursive: true, force: true })))
+
+const temporal = () => {
+  const t = mkdtempSync(join(tmpdir(), 'validar-'))
+  temporales.push(t)
+  return t
+}
+
+// Copia del plugin más un server.mjs falso con las tools que el plugin declara.
+function copia() {
+  const base = temporal()
+  const raiz = join(base, 'plugin')
+  cpSync(origen, raiz, { recursive: true, filter: f => basename(f) !== '.git' })
+  const tools = new Set()
+  for (const s of readdirSync(join(raiz, 'skills'))) {
+    const texto = readFileSync(join(raiz, 'skills', s, 'SKILL.md'), 'utf8')
+    const linea = texto.match(/^<!-- tools-mcp:(.*?)-->/m)?.[1] ?? ''
+    linea.split(',').map(x => x.trim()).filter(Boolean).forEach(t => tools.add(t))
+  }
+  for (const a of readdirSync(join(raiz, 'agents'))) {
+    for (const [, t] of readFileSync(join(raiz, 'agents', a), 'utf8').matchAll(/mcp__orquestra__([a-z0-9_]+)/g)) tools.add(t)
+  }
+  const mcp = join(base, 'server.mjs')
+  writeFileSync(mcp, [...tools].map(t => `server.registerTool('${t}', {})`).join('\n'))
+  return { base, raiz, mcp }
+}
+
+function validar({ raiz, mcp }) {
+  const r = spawnSync(process.execPath, [join(evals, 'validar.mjs'), '--raiz', raiz, '--mcp', mcp], { encoding: 'utf8' })
+  return { codigo: r.status, salida: r.stdout + r.stderr }
+}
+
+function editar(raiz, ruta, cambio) {
+  const archivo = join(raiz, ruta)
+  const antes = readFileSync(archivo, 'utf8')
+  const despues = cambio(antes)
+  assert.notEqual(despues, antes, `el cambio no alteró ${ruta}`)
+  writeFileSync(archivo, despues)
+}
+
+function esperaFalla(plugin, punto, causa) {
+  const { codigo, salida } = validar(plugin)
+  assert.notEqual(codigo, 0, salida)
+  assert.match(salida, new RegExp(`^falla +${punto}\\. .*${causa}`, 'm'), salida)
+}
+
+const git = (cwd, ...a) =>
+  execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...a], {
+    stdio: 'pipe',
+  })
+
+// Repo git local con un origin en disco, para el punto 6.
+function conOrigin() {
+  const plugin = copia()
+  const remoto = join(plugin.base, 'origin.git')
+  execFileSync('git', ['init', '--quiet', '--bare', remoto])
+  git(plugin.raiz, 'init', '--quiet', '-b', 'main')
+  git(plugin.raiz, 'add', '-A')
+  git(plugin.raiz, 'commit', '--quiet', '-m', 'base')
+  git(plugin.raiz, 'remote', 'add', 'origin', remoto)
+  git(plugin.raiz, 'push', '--quiet', 'origin', 'main')
+  return plugin
+}
+
+test('la copia sin cambios no falla', () => {
+  const { codigo, salida } = validar(copia())
+  assert.equal(codigo, 0, salida)
+})
+
+test('punto 1: name de la skill distinto de la carpeta', () => {
+  const p = copia()
+  editar(p.raiz, 'skills/relevo/SKILL.md', t => t.replace(/^name: relevo$/m, 'name: otro'))
+  esperaFalla(p, 1, 'relevo')
+})
+
+test('punto 2: agente sin model', () => {
+  const p = copia()
+  editar(p.raiz, 'agents/revisor.md', t => t.replace(/^model: .*\n/m, ''))
+  esperaFalla(p, 2, 'model')
+})
+
+test('punto 3: referencia citada que no existe', () => {
+  const p = copia()
+  rmSync(join(p.raiz, 'skills/orquestra-ux/references/principios.md'))
+  esperaFalla(p, 3, 'references/principios\\.md')
+})
+
+test('punto 4: agente citado sin declarar', () => {
+  const p = copia()
+  editar(p.raiz, 'skills/orquestra-ux/SKILL.md', t => t.replace(/^<!-- agentes:.*-->$/m, '<!-- agentes: -->'))
+  esperaFalla(p, 4, 'revisor-ux')
+})
+
+test('punto 4: agente declarado que no existe', () => {
+  const p = copia()
+  editar(p.raiz, 'skills/relevo/SKILL.md', t => t.replace(/^<!-- agentes:.*-->$/m, '<!-- agentes: fantasma -->'))
+  esperaFalla(p, 4, 'fantasma')
+})
+
+test('punto 5: README sin un agente', () => {
+  const p = copia()
+  editar(p.raiz, 'README.md', t => t.replace(/^\| `ayudante` .*\n/m, ''))
+  esperaFalla(p, 5, 'ayudante')
+})
+
+test('punto 5: README lista una skill que no existe', () => {
+  const p = copia()
+  appendFileSync(join(p.raiz, 'README.md'), '\n[fantasma](skills/fantasma/)\n')
+  esperaFalla(p, 5, 'fantasma')
+})
+
+test('punto 6: cambia una skill sin subir la versión', () => {
+  const p = conOrigin()
+  assert.match(validar(p).salida, /^pasa +6\./m)
+  appendFileSync(join(p.raiz, 'skills/relevo/SKILL.md'), '\nCambio sin commit.\n')
+  esperaFalla(p, 6, 'no es mayor')
+  editar(p.raiz, '.claude-plugin/plugin.json', t => t.replace(/("version": "\d+\.\d+\.)\d+/, '$1999'))
+  assert.match(validar(p).salida, /^pasa +6\./m)
+})
+
+test('punto 6: omitido sin remoto', () => {
+  const p = copia()
+  git(p.raiz, 'init', '--quiet', '-b', 'main')
+  const { codigo, salida } = validar(p)
+  assert.equal(codigo, 0, salida)
+  assert.match(salida, /^omitido 6\./m)
+})
+
+test('punto 7: tool declarada que no está en el MCP', () => {
+  const p = copia()
+  editar(p.raiz, 'skills/vigia/SKILL.md', t => t.replace(/^<!-- tools-mcp:/m, '<!-- tools-mcp: tool_fantasma,'))
+  esperaFalla(p, 7, 'tool_fantasma')
+})
+
+test('punto 7: tool citada sin declarar', () => {
+  const p = copia()
+  editar(p.raiz, 'skills/relevo/SKILL.md', t => t.replace(/^<!-- tools-mcp:.*-->$/m, '<!-- tools-mcp: -->'))
+  esperaFalla(p, 7, 'get_task')
+})
+
+test('punto 7: tool de un agente que no está en el MCP', () => {
+  const p = copia()
+  editar(p.raiz, 'agents/revisor.md', t => t.replace('mcp__orquestra__search', 'mcp__orquestra__tool_fantasma'))
+  esperaFalla(p, 7, 'tool_fantasma')
+})
+
+test('punto 7: omitido sin server.mjs', () => {
+  const p = copia()
+  const { codigo, salida } = validar({ raiz: p.raiz, mcp: join(p.base, 'no-existe.mjs') })
+  assert.equal(codigo, 0, salida)
+  assert.match(salida, /^omitido 7\./m)
+})
+
+test('punto 8: plugin.json inválido', () => {
+  const p = copia()
+  writeFileSync(join(p.raiz, '.claude-plugin/plugin.json'), '{ "name": ')
+  esperaFalla(p, 8, '')
+})

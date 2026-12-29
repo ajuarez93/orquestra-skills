@@ -1,8 +1,10 @@
 ---
 name: relevo
 description: "Deja el estado de la sesión en la tarea de Orquestra para retomarla en una sesión nueva sin el historial (requiere el MCP de Orquestra). Úsala cuando el usuario pida pausar, cerrar o pasar la sesión, o invoque /relevo; `/relevo` sin argumentos lista los relevos pendientes; `/relevo retomar [folio]` arranca desde el último relevo. También registra la sesión por folio en ~/.orquestra/sessions.json para que el vigía pueda despertarla."
-version: 0.3.0
+version: 0.3.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: get_task, update_task, list_task_comments, update_checklist_item, set_task_presence, list_tasks, get_project_context, resolve_waiting_decision, set_waiting_decision -->
 
 # relevo
 

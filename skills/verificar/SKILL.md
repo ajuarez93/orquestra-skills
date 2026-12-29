@@ -1,8 +1,10 @@
 ---
 name: verificar
 description: "Recorre las verificaciones pendientes de las tareas En revisión de Orquestra, una por una, y registra el resultado que da el usuario (requiere el MCP de Orquestra). Úsala cuando el usuario pida resolver, recorrer o probar las verificaciones pendientes, o invoque /verificar [folio]. Sin folio junta las de todas las tareas En revisión. Nunca aprueba sin la respuesta del usuario. No la uses para crear verificaciones nuevas ni para cerrar tareas."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: list_tasks, get_task, list_verifications, update_verification, create_task, update_task, add_verification -->
 
 # verificar
 
