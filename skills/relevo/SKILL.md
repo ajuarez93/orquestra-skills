@@ -42,7 +42,7 @@ El vigía del agente de QA despierta una sesión con `claude -p --resume <sessio
 **De dónde sale cada dato (verificado en Claude Code 2.1.317):** Claude Code escribe `~/.claude/sessions/<pid>.json` con `sessionId`, `cwd` y `pid` de cada sesión viva. El comando sube por los procesos padre hasta encontrar ese archivo. No hay variable de entorno con el id de sesión. Si no lo encuentra (otro host o versión), usa de respaldo el transcript más reciente de `~/.claude/projects/<cwd con / y . cambiados por ->/*.jsonl` (el nombre del archivo es el id); si tampoco, no registres nada y avisa.
 - `cwd` es la carpeta donde **empezó la sesión**, no la del worktree: `--resume` busca el transcript por esa carpeta. No la sustituyas por `pwd` del worktree.
 
-**Comando** (sin dependencias; lee, modifica y escribe de forma atómica; crea el archivo si no existe; solo toca el folio dado: reemplaza la entrada con el mismo `sessionId` o el mismo `label` de ese folio y deja intactas las demás):
+**Comando** (sin dependencias; toma un bloqueo `sessions.json.lock` mientras lee, modifica y escribe, para que dos sesiones que registran a la vez no se pisen; escribe de forma atómica; crea el archivo si no existe; quita las entradas con más de 30 días; solo toca el folio dado: reemplaza la entrada con el mismo `sessionId` o el mismo `label` de ese folio y deja intactas las demás):
 
 ```bash
 node -e '
@@ -56,16 +56,26 @@ const find=()=>{let p=process.pid;for(let i=0;i<12&&p>1;i++){
   try{const t=fs.readdirSync(d).filter(n=>n.endsWith(".jsonl")).map(n=>[n,fs.statSync(path.join(d,n)).mtimeMs]).sort((a,b)=>b[1]-a[1])[0];
     if(t)return{sessionId:t[0].slice(0,-6),cwd:process.cwd()}}catch{}};
 const s=find();if(!s){console.error("sin sesion");process.exit(1)}
-let m={};try{m=JSON.parse(fs.readFileSync(file,"utf8"))}catch(e){if(e.code!=="ENOENT"){console.error("mapa ilegible, no lo toco");process.exit(1)}}
-const keep=(Array.isArray(m[folio])?m[folio]:m[folio]?[m[folio]]:[]).filter(e=>e&&e.sessionId!==s.sessionId&&e.label!==label);
-m[folio]=[...keep,{sessionId:s.sessionId,cwd:s.cwd,label,...(s.pid?{pid:s.pid}:{}),updatedAt:Date.now()}];
 fs.mkdirSync(path.dirname(file),{recursive:true});
-fs.writeFileSync(file+".tmp",JSON.stringify(m,null,2),{mode:0o600});fs.renameSync(file+".tmp",file);
-console.log("registrada",folio,s.sessionId)
+const lock=file+".lock";let fd;
+for(let i=0;fd===undefined;i++){try{fd=fs.openSync(lock,"wx")}catch(e){if(e.code!=="EEXIST")throw e;
+  try{if(Date.now()-fs.statSync(lock).mtimeMs>10000)fs.unlinkSync(lock)}catch{}
+  if(i>100){console.error("mapa ocupado, no lo toco");process.exit(1)}
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,100)}}
+let code=0;
+try{let m={},ok=true;try{m=JSON.parse(fs.readFileSync(file,"utf8"))}catch(e){if(e.code!=="ENOENT"){console.error("mapa ilegible, no lo toco");ok=false;code=1}}
+  if(ok){const old=Date.now()-30*864e5;
+    for(const k of Object.keys(m)){const a=(Array.isArray(m[k])?m[k]:m[k]?[m[k]]:[]).filter(e=>e&&!(e.updatedAt<old));if(a.length)m[k]=a;else delete m[k]}
+    const keep=(m[folio]||[]).filter(e=>e.sessionId!==s.sessionId&&e.label!==label);
+    m[folio]=[...keep,{sessionId:s.sessionId,cwd:s.cwd,label,...(s.pid?{pid:s.pid}:{}),updatedAt:Date.now()}];
+    const tmp=file+"."+process.pid+".tmp";fs.writeFileSync(tmp,JSON.stringify(m,null,2),{mode:0o600});fs.renameSync(tmp,file);
+    console.log("registrada",folio,s.sessionId)}
+}finally{fs.closeSync(fd);try{fs.unlinkSync(lock)}catch{}}
+process.exit(code)
 ' "<folio>" "<label de la presencia>" "$HOME/.orquestra/sessions.json"
 ```
 
-Si el archivo existe pero no se puede leer como JSON, el comando se detiene sin sobrescribirlo. Al soltar la tarea con `/relevo <folio>` no borres la entrada: el vigía puede necesitarla hasta que otra sesión retome.
+Si el archivo existe pero no se puede leer como JSON, el comando se detiene sin sobrescribirlo. Si otro proceso tiene el bloqueo, espera hasta 10 segundos; un bloqueo de más de 10 segundos se toma como abandonado. Si responde «mapa ocupado», repite el comando una vez. Al soltar la tarea con `/relevo <folio>` no borres la entrada: el vigía puede necesitarla hasta que otra sesión retome.
 
 ## Modo listar: `/relevo` sin argumentos
 
