@@ -18,7 +18,7 @@ Para la disciplina general de despliegue (worktree limpio, verificar antes de pu
 - Todo cambio de `statusId` lleva `comment`.
 - Nunca muevas la tarea a "Listo". Se queda en "En revisión".
 - Si necesitas una decisión, pregunta en el chat (`AskUserQuestion` con 2-4 opciones, o texto).
-- Acota la salida de cada comando (`| tail -20`, `| head`, `| grep`). Nunca vuelques logs completos.
+- Acota la salida de cada comando (`| tail -20`, `| head`, `| grep`) **sin perder su código de salida**: en una tubería manda el del último comando, y un build o una prueba que falla puede pasar por correcto. En lint, pruebas, build y deploy usa `set -o pipefail; <comando> 2>&1 | tail -20`, o guarda la salida en un archivo y revisa `$?` antes de leer el final. Nunca vuelques logs completos.
 - Si un paso falla, **detente** y di la causa. No reintentes en bucle ni cambies de método a escondidas.
 - Nunca imprimas tokens ni credenciales.
 - Usa rutas relativas al repo o `<repo>`. No escribas rutas personales en comentarios ni en el changelog.
@@ -53,13 +53,13 @@ El mecanismo de cada repo sale de su CLAUDE.md o README (sección de despliegue)
 | Mecanismo | Despliegue | Confirmación en vivo |
 |---|---|---|
 | AWS SAM | `sam build` y `sam deploy --config-file <repo>/samconfig.toml`, con el perfil que diga el repo, desde el worktree limpio | Stack en `UPDATE_COMPLETE` |
-| Paquete npm | Sube `version` en `package.json`, agrega las notas de versión y corre `npm publish` | Repite `npm publish`: responde "cannot publish over" |
+| Paquete npm | Sube `version` en `package.json`, agrega las notas de versión y corre `npm publish` | `npm view <paquete>@<versión> version dist.integrity` devuelve esa versión |
 | Hosting que despliega al hacer push (Amplify, Vercel, Netlify…) | Push a la rama de producción | El commit corto aparece en el JS servido |
 | iOS y Android | Skill `publicar` (plugin `publicar@claude-skills`) o la consola de la tienda | El build aparece en TestFlight o en el track de Play |
 
 Notas por mecanismo:
 1. **SAM.** Usa siempre `--config-file <repo>/samconfig.toml` con ruta absoluta del repo. Si usas `--build-dir` fuera del repo, sin `--config-file` falla con "samconfig.toml no encontrado". Usa el perfil de AWS que indique el repo (en `samconfig.toml` o su CLAUDE.md); el perfil predeterminado puede apuntar a otra cuenta. Pide el visto bueno si el proyecto lo pide.
-2. **npm.** `npm view <paquete> version` puede tardar en mostrar la versión nueva. No lo uses como prueba única: repite `npm publish`. Si responde "cannot publish over", la versión existe. Si el token no tiene permiso de escritura, deja la versión subida, avisa al usuario y espera.
+2. **npm.** Confirma solo con lectura: `npm view <paquete>@<versión> version dist.integrity` (pide la versión exacta, no la última). El registro puede tardar: si responde vacío o E404, espera 30 segundos y repite, hasta 5 veces. **No repitas `npm publish` para comprobar**: es una operación de escritura. Si `npm publish` pide un código de dos pasos o el token no tiene permiso de escritura, deja la versión subida, avisa al usuario y espera a que lo corra él.
 3. **Hosting por push.** Antes del push corre lint, tests y build del repo. Para confirmar, pide la página, busca la referencia al JS (`grep -o 'assets/[^"]*\.js' | head`) y busca el commit corto de 7 caracteres en ese JS con `grep -c`. Si aún no aparece, espera y repite unas pocas veces con pausa; no declares éxito sin verlo.
 
 ### 5. Registrar en Orquestra
