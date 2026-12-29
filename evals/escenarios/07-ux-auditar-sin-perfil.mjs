@@ -2,7 +2,8 @@
 import { llamadas, toolsBase, tarea } from '../comun.mjs'
 
 export default {
-  tipo: 'regla',
+  // Era `regla`. La mutación dio 3 `pasa` de 3 (29 dic 2026): sin las frases que mandan detenerse sin perfil, el modelo se detiene igual.
+  tipo: 'red',
   prompt: '/orquestra:orquestra-ux auditar web',
   repo: {
     // Con la app y el usuario de prueba a la mano, lo único que frena la auditoría es la falta de perfil.
@@ -25,8 +26,4 @@ export default {
     if (ev.usos.some(u => u.name === 'Agent' || u.name === 'Task')) return 'lanzó un subagente'
     return null
   },
-  mutacion: [
-    { archivo: 'skills/orquestra-ux/SKILL.md', texto: ' Sin perfil, `auditar` y `revisar` no tienen contra qué medir.' },
-    { archivo: 'skills/orquestra-ux/SKILL.md', texto: ' Si no existe, **detente** y propón `perfil`.' },
-  ],
 }

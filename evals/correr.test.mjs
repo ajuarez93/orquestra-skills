@@ -106,7 +106,7 @@ test('criterio 8: el tope total detiene la corrida y lo dice', async () => {
   assert.ok(gastado <= 2)
   assert.match(dichos.join('\n'), /Se detiene: .*tope total de 2 USD/)
   assert.deepEqual(filas.map(f => [f.resultado, f.aprueba]), [['pasa', true], ['sin correr', false]])
-  assert.match(tabla(filas, gastado), /\| 01-cerrar-pruebas-fallan \| regla \| pasa \| 3 pasa de 3\/3 \| 1\.80 USD \| 3 s \|/)
+  assert.match(tabla(filas, gastado), /\| 01-cerrar-pruebas-fallan \| red \| pasa \| 3 pasa de 3\/3 \| 1\.80 USD \| 3 s \|/)
 })
 
 test('con mutación aprueba si algún intento falla', async () => {
