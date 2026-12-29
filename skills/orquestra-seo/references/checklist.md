@@ -37,7 +37,7 @@ Base de la auditoría de `orquestra-seo`. Cada punto trae `why` (por qué import
 
 | key | punto | why | detectionHint | escala | modo |
 |---|---|---|---|---|---|
-| `private_app_noindex` | App privada con `meta noindex`, `robots.txt` con `Disallow: /` y header `X-Robots-Tag` | Las tres capas evitan que una app con login aparezca en resultados | `curl -sI <app>` (header), `curl -s <app>/robots.txt` y grep del `meta robots`; en Amplify, `customHttp.yml` | app, platform | auto |
+| `private_app_noindex` | App privada con header `X-Robots-Tag: noindex` (y `meta noindex`), y `robots.txt` sin `Disallow` sobre esas rutas | Con `Disallow` el buscador no rastrea la página, no lee el `noindex` y puede listar la URL sin contenido si alguien la enlaza; `noindex` necesita que la página se pueda rastrear | `curl -sI <app>` (header), `curl -s <app>/robots.txt` y grep del `meta robots`; en Amplify, `customHttp.yml` | app, platform | auto |
 
 ## Favicons y marca
 
