@@ -1,8 +1,10 @@
 ---
 name: orquestra-tokens
 description: "Tokenización de estilos con los design tokens registrados en Orquestra (requiere el MCP de Orquestra). Úsala cuando el usuario hable de tokens, colores hardcodeados, color a mano, estandarizar estilos, design system, tema o deriva de diseño, o invoque /orquestra-tokens. `auditar [web|ios|android|<ruta>]` detecta (solo lectura) colores, radios, espaciados, fuentes y sombras escritos a mano fuera de la fuente de tokens y propone el token que toca; `corregir <ruta>` aplica los reemplazos seguros; `proponer` arma los tokens nuevos que faltan. Sirve para web (CSS, JSX, Tailwind), iOS (Swift), Android (Kotlin/XML), landings y artifacts HTML. No la uses para código sin UI, tests ni logos SVG."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: list_design_tokens, report_design_drift, create_note, search, upsert_design_tokens, create_design_token, update_design_token, list_design_drift, update_design_drift, check_design_sync, mark_design_synced, list_design_apps, get_design_status, update_note, list_notes, resolve_missing_design_drift, create_task, add_verification, update_task, create_changelog_entry -->
 
 # orquestra-tokens
 

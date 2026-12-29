@@ -74,6 +74,37 @@ Las reglas y los umbrales no viven en el plugin sino en Orquestra: en Ajustes de
 
 El registro de sesión que hace `/relevo` (por folio, en `~/.orquestra/sessions.json`) permite que el vigía del agente de QA despierte la sesión correcta. Una sesión que espera un evento puede usar `wait_for_events` en vez de preguntarte.
 
+## Evaluaciones
+
+Antes de publicar, corre la validación estática:
+
+```bash
+node evals/validar.mjs [--raiz <ruta del plugin>] [--mcp <ruta de server.mjs>]
+node --test evals/   # pruebas del validador, sin red
+```
+
+Imprime `pasa`, `falla` u `omitido` por punto. Sale con código distinto de cero solo si algo falla; `omitido` significa que no se pudo revisar (para publicar, ninguno debe quedar así).
+
+| # | Qué revisa |
+|---|---|
+| 1 | Frontmatter de cada `SKILL.md`: `name` igual a la carpeta, `description` de 1 a 1024 caracteres y `version` semver. |
+| 2 | Frontmatter de cada agente: `name` igual al archivo, `description`, `model` y `tools` o `disallowedTools`. |
+| 3 | Cada ruta `references/...` citada en una skill existe en su carpeta. |
+| 4 | Los agentes declarados existen y los citados están declarados. |
+| 5 | Este README lista todas las skills (enlaces) y agentes (tabla de «Agentes»), y ninguno de más. |
+| 6 | `plugin.json` es válido y, si `skills/` o `agents/` difieren de `origin/main`, su `version` es mayor. Se omite sin remoto. |
+| 7 | Las tools del MCP declaradas o usadas por los agentes existen, y las citadas están declaradas. El MCP se busca en la carpeta `orquestra-mcp` vecina a la carpeta principal del repo (o en `--mcp`); sin él, se omite. |
+| 8 | `claude plugin validate` termina sin errores (los avisos no cuentan). |
+
+Cada `SKILL.md` declara, después del frontmatter, los agentes y las tools del MCP que usa. Si no usa ninguno, la línea queda vacía:
+
+```markdown
+<!-- agentes: revisor, constructor -->
+<!-- tools-mcp: get_task, create_doc -->
+```
+
+Se considera citado lo que va entre comillas invertidas fuera de los bloques de código: el nombre exacto de un agente (`/vigia` no cuenta, es un comando) o una tool, sola o seguida de sus argumentos. Exclusión: en la skill que se llama igual que un agente (`vigia`), ese nombre es la skill o su comando, no el agente.
+
 ## Requisitos
 
 El **MCP de Orquestra** conectado al proyecto:

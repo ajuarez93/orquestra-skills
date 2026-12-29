@@ -1,8 +1,10 @@
 ---
 name: cerrar
 description: "Despliega y registra una tarea de Orquestra ya construida: fusiona a main, despliega cada plataforma del alcance, confirma en vivo, llama mark_deployed, deja el changelog y mueve la tarea a En revisión (requiere el MCP de Orquestra). Úsala cuando el código ya está terminado y commiteado y el usuario pida cerrar, desplegar o registrar la tarea, o invoque /cerrar <folio>. No la uses para escribir código, para subir builds móviles sueltos (eso es la skill publicar, plugin `publicar@claude-skills`) ni para pasar la tarea a Listo."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: mark_deployed, get_task, update_task, list_distributions, create_changelog_entry -->
 
 # cerrar
 

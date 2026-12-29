@@ -1,8 +1,10 @@
 ---
 name: orquestra-roster
 description: "Muestra el roster de agentes por rol y modelo de Orquestra con su cadena de relevo y qué agente o skill usar en cada paso del trabajo (requiere el MCP de Orquestra). Úsala cuando el usuario pregunte qué modelo usar para orquestar, planear, revisar o construir, pregunte qué agente o skill toca en un paso, o invoque /orquestra-roster. Detecta el modelo actual y avisa si no es el recomendado para orquestar."
-version: 0.2.0
+version: 0.2.1
 ---
+<!-- agentes: planeador, revisor, constructor, investigador-ux, disenador-ux, revisor-ux, ayudante, vigia -->
+<!-- tools-mcp: get_tool_guide, get_project_context, create_task, mark_deployed -->
 
 # orquestra-roster
 

@@ -1,8 +1,10 @@
 ---
 name: orquestra-ux
 description: "Experiencia de usuario como convención permanente del proyecto, registrada en Orquestra (requiere el MCP de Orquestra). Úsala cuando el usuario hable de UX, UI, usabilidad, experiencia de usuario, que la app sea fácil de usar o de entender, usuario objetivo, lenguaje de la interfaz, accesibilidad, WCAG, auditoría de pantallas o revisión visual de un cambio, o invoque /orquestra-ux. `perfil` define para quién es la app y lo guarda como convención que los agentes reciben solos; `auditar [web|ios|android|<url>]` hace que un agente sin contexto use la app como usuario nuevo y entrega hallazgos por impacto, gravedad y esfuerzo; `disenar <folio>` propone la pantalla antes de construirla; `revisar <folio>` revisa un cambio de frontend contra el perfil antes de aprobarlo; `contrastar` cruza las hipótesis del perfil con entrevistas. No la uses para colores o medidas a mano (eso es orquestra-tokens), para código sin interfaz ni para rediseñar sin diagnóstico."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: investigador-ux, disenador-ux, revisor-ux, constructor -->
+<!-- tools-mcp: get_coding_context, create_doc, list_distributions, create_task, add_verification, create_note, search, get_project_context, list_modules, get_task, list_activities, list_design_components, list_design_nav, update_doc, get_doc, update_note, list_notes, list_design_tokens -->
 
 # orquestra-ux
 

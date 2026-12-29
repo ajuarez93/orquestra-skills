@@ -1,8 +1,10 @@
 ---
 name: paridad
 description: "Crea las tareas hermanas de iOS y Android a partir de una tarea web terminada, con los archivos equivalentes y el diff de referencia (requiere el MCP de Orquestra). Úsala cuando una tarea web ya tiene commit y el usuario pida paridad móvil, hermanas o tareas para iOS y Android, o invoque /paridad <folio>. `--construir` (opcional) lanza un subagente por app. No la uses si la tarea no tiene commit ni para cambios que solo existen en una plataforma."
-version: 0.1.0
+version: 0.1.1
 ---
+<!-- agentes: -->
+<!-- tools-mcp: get_task, list_distributions, list_modules, create_task, update_task -->
 
 # paridad
 
