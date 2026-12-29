@@ -31,7 +31,7 @@ Verificación en frío y **solo lectura**: no edites código, DNS ni consolas.
    | Páginas privadas con token | URLs con token en la ruta o `?token` llevan `noindex` y `canonical` sin token | grep del hook de SEO y `curl` de una URL de ejemplo |
    | Sitemap | Generado en build, con `lastmod` real por `git log -1 --format=%cI -- <archivo>`; si el clon de CI es superficial, se conserva el versionado | script de prebuild; `grep -c '<lastmod>'` |
    | JSON-LD | `Organization` + `WebSite` con `inLanguage`; `SoftwareApplication` con `priceCurrency` si hay app; `Event` solo en páginas indexables | extraer los bloques y `node -e 'JSON.parse(...)'`; validar con Rich Results Test (consola) |
-   | Apps privadas | `meta noindex` + `robots.txt` con `Disallow: /` + header `X-Robots-Tag` | `curl -sI <app>` y `curl -s <app>/robots.txt` |
+   | Apps privadas | `noindex` por header `X-Robots-Tag` (y `meta noindex`), y `robots.txt` **sin** `Disallow` sobre esas rutas: si se bloquea el rastreo, el buscador no lee el `noindex` | `curl -sI <app>` y `curl -s <app>/robots.txt` |
    | Redes sociales | `og:image` absoluta de 1200×630 y `twitter:card` | `curl -s ... \| grep -io 'og:image[^>]*'`; `file`/`sips -g pixelWidth` sobre la imagen |
    | Favicons | `favicon.svg` de menos de 5 KB, `.ico` con 16/32/48, `apple-touch-icon` 180, `icon-192` e `icon-512` (más maskable), `og-image`, logo para correo, `manifest.webmanifest` | `ls -l` y `file` en el directorio público; `curl -sI` de cada ruta |
    | DNS | SPF en la raíz, DMARC `p=none` con `rua`, TXT de verificación (Search Console, Meta) | `dig +short TXT <dominio>` y `dig +short TXT _dmarc.<dominio>` |

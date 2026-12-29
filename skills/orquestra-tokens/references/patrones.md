@@ -71,6 +71,22 @@ Ejemplo: `cd <APP>/app/src/main && grep -rnE 'Color\(0x[0-9a-fA-F]{6,8}\)|Rounde
 ## Landing y artifact HTML
 Un solo archivo o carpeta pequeña: `grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(' archivo.html | head -60`. La fuente de tokens es el bloque `:root` (y su bloque oscuro) del mismo archivo; todo lo demás debe usar `var(--token)`. Colores dentro de `<svg>` de logo se ignoran.
 
+## Usos de token
+
+Para la adopción hace falta contar cuántas veces el código **usa** un token, no solo los literales. Arma la lista de símbolos con los `sourceRef` de `list_design_tokens` (el nombre con que el código referencia cada token) y cuenta sus apariciones fuera de la fuente de tokens, con las mismas exclusiones del barrido:
+
+| Plataforma | Qué se cuenta | Comando (acotado) |
+|---|---|---|
+| Web (CSS) | `var(--<token>)` | `grep -rnoE 'var\(--[a-z0-9-]+\)' <carpetas> --include='*.css' --include='*.jsx' --include='*.tsx' \| wc -l` |
+| Web (JS/JSX) | El objeto del tema que indique `sourceRef` (por ejemplo `COLOR.brand`) | `grep -rnoE '\b<OBJETO>\.[A-Za-z0-9_]+' <carpetas> \| wc -l` |
+| Web (Tailwind) | Clases del tema definidas en `tailwind.config` (`bg-brand`, `text-danger`) | `grep -rnoE '\b(bg\|text\|border\|ring\|fill\|stroke)-(<nombres del tema>)\b' <carpetas> \| wc -l` |
+| iOS | Las constantes del tema (`Color.orchPrimary`, según `sourceRef`) | `grep -rnoE '\.<prefijo>[A-Z][A-Za-z0-9]+' <carpeta de la app> --include='*.swift' \| wc -l` |
+| Android | Las constantes del tema (`OrqBrand`), `MaterialTheme.colorScheme.…` y `@color/…` | `grep -rnoE '\b<Prefijo>[A-Z][A-Za-z0-9]+\|MaterialTheme\.colorScheme\.[a-zA-Z]+\|@color/[a-z0-9_]+' <carpeta de la app> \| wc -l` |
+
+- Cuenta solo símbolos que existan como token registrado; un nombre parecido que no esté en `list_design_tokens` no suma.
+- Saca del conteo los archivos de la fuente de tokens (ahí se definen, no se usan).
+- Si los `sourceRef` son vagos y no dan el símbolo, no hay forma fiable de contar: la adopción queda `no verificado`.
+
 ## Distancia de color
 Normaliza a RGB 0 a 255 y calcula `d = sqrt((r1-r2)² + (g1-g2)² + (b1-b2)²)`. Umbrales del skill: `d ≤ 12` cercano; `13 ≤ d ≤ 30` parecido (solo se menciona); `d > 30` sin relación. Con alfa distinto, compara color y alfa por separado y exige alfa igual (±0.02). Cálculo rápido: `node -e 'const h=s=>s.slice(1).match(/../g).map(x=>parseInt(x,16));const a=h("#2e6fd1"),b=h("#2f6fd0");console.log(Math.hypot(...a.map((v,i)=>v-b[i])).toFixed(1))'`.
 Radios: cercano si la diferencia es ≤ 1 px.
