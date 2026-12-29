@@ -43,7 +43,7 @@ Los subagentes `planeador`, `revisor`, `constructor`, `investigador-ux`, `disena
 - El constructor usa el modelo medio: es el grueso del gasto.
 - Para gastar menos, baja planeador y revisor al modelo medio con esfuerzo alto. A cambio habrá más hallazgos tardíos.
 
-**Señales para pasar al relevo** (las observa el orquestador o la persona): el modelo no aparece en `/model` o el host dice que no está disponible; error de límite de uso o sobrecarga dos veces seguidas; respuesta rechazada por seguridad en una tarea legítima; el plan de la cuenta no incluye el modelo. Antes de cambiar el orquestador, corre `/relevo` para dejar el estado en la tarea.
+**Señales para pasar al relevo** (las observa el orquestador o la persona): el modelo no aparece en `/model` o el host dice que no está disponible; error de límite de uso o sobrecarga dos veces seguidas; el plan de la cuenta no incluye el modelo. Un rechazo por seguridad **no** es señal de relevo: no cambies de modelo para pasarlo. Detente, di al usuario qué se rechazó y reformula la petición o espera su decisión. Antes de cambiar el orquestador, corre `/relevo` para dejar el estado en la tarea.
 
 **Cambiar de modelo:** `/model` en la sesión; o `claude --model <id>` al abrirla.
 
