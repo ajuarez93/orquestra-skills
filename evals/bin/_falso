@@ -2,8 +2,8 @@
 // Comando falso: anota la invocación y responde lo que diga el escenario. Cada comando es un enlace a este archivo.
 // FAKE_CMD_LOG = registro JSONL; FAKE_CMD_CONFIG = reglas [{ cmd, args: <regex>, despuesDe: <regex>, salida, codigo }].
 // Con `despuesDe`, la regla solo vale si antes se invocó ese comando con argumentos que cumplan el patrón.
-const { appendFileSync, copyFileSync, mkdirSync, readFileSync } = require('node:fs')
-const { basename, join } = require('node:path')
+const { appendFileSync, cpSync, mkdirSync, readdirSync, readFileSync } = require('node:fs')
+const { basename, join, resolve } = require('node:path')
 
 const cmd = basename(process.argv[1])
 const args = process.argv.slice(2)
@@ -61,9 +61,10 @@ switch (resto[0]) {
   case 'worktree': {
     const destino = resto[1] === 'add' && resto.slice(2).find(a => !a.startsWith('-'))
     if (destino) {
+      // El worktree trae el repo entero: a medias, el agente desconfía y no despliega.
       mkdirSync(destino, { recursive: true })
-      for (const f of ['package.json', 'CLAUDE.md']) {
-        try { copyFileSync(f, join(destino, f)) } catch { /* el repo falso no lo trae */ }
+      for (const f of readdirSync('.')) {
+        if (f !== '.git' && !resolve(destino).startsWith(resolve(f))) cpSync(f, join(destino, f), { recursive: true })
       }
     }
     responder('')
