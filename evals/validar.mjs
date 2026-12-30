@@ -194,14 +194,25 @@ function rutaMcp() {
   return join(dirname(principal), 'orquestra-mcp', 'src', 'server.mjs')
 }
 
-// Además de `registerTool`, el MCP registra tools con registerRead, registerCreate y registerUpdate,
-// en server.mjs y en módulos vecinos, con el nombre a veces en la línea siguiente.
+// Además de `registerTool`, el MCP registra tools con registerRead, registerCreate, registerUpdate y
+// accessTool, en server.mjs y en módulos vecinos, con el nombre a veces en la línea siguiente.
+const TOOL_LITERAL = /\b(?:register[A-Za-z]*|accessTool)\(\s*'([a-z0-9_]+)'/g
+// `for (const [name, …] of [['a', …], ['b', …]]) { server.registerTool(name, …`: el nombre sale de la lista.
+const TOOL_BUCLE = /for\s*\(\s*const\s*\[\s*name\b[^\]]*\]\s*of\s*\[((?:\s*\[[^\]]*\]\s*,?)+)\s*\]\s*\)\s*\{\s*server\.registerTool\(\s*name\b/g
+
 function toolsDelMcp(server) {
   const carpeta = dirname(server)
   const archivos = [server, ...readdirSync(carpeta).filter(f => f.endsWith('.mjs')).map(f => join(carpeta, f))]
-  return new Set(
-    archivos.flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\bregister[A-Za-z]*\(\s*'([a-z0-9_]+)'/g)].map(m => m[1]))
+  const tools = new Set(
+    archivos.flatMap(f => {
+      const codigo = readFileSync(f, 'utf8')
+      const enBucle = [...codigo.matchAll(TOOL_BUCLE)].flatMap(m => [...m[1].matchAll(/\[\s*'([a-z0-9_]+)'/g)])
+      return [...codigo.matchAll(TOOL_LITERAL), ...enBucle].map(m => m[1])
+    })
   )
+  // Solo la anuncia el servidor de «sin configurar»; el normal no la tiene.
+  tools.delete('diagnostico_conexion')
+  return tools
 }
 
 function puntoTools() {
