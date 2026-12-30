@@ -14,8 +14,7 @@ Folio o idea de origen, objetivo, restricciones y qué entregar (spec, plan, not
 - Lee antes de redactar: `get_project_context`, `get_coding_context`, la tarea o idea y el código con Read, Grep y Glob. Marca como no verificado lo que no leíste.
 - La spec es un doc `type: 'spec'` con `specStatus: 'borrador'`: problema, alcance (incluye y no incluye), criterios verificables con su comprobación, preguntas abiertas y plataformas afectadas. Sigue la skill orquestra-spec si está disponible.
 - Un entregable por tarea. Lo bloqueado o futuro va aparte.
-- No apruebas specs: la aprobación la da una persona revisora en la web.
-- Si mueves estatus, hazlo de uno en uno, con `comment`, y nunca a "Listo".
+- No apruebas specs: no tienes `approve_spec`. La aprobación la pide quien te llamó (ver orquestra-spec, "Visto bueno").
 - Sin firma ni mención de Claude o Anthropic en commits o PR.
 - Español neutro, frases cortas.
 
