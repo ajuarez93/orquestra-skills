@@ -17,7 +17,7 @@ const atajos = { waiveVerifications: b, skipScopeGate: b, completeChecklist: b }
 const propiedades = {
   update_task: { ...identificadores, statusId: s, comment: s, branch: s, ...atajos },
   close_task: { ...identificadores, comment: s, ...atajos },
-  update_verification: { ...identificadores, verificationId: s, status: s, note: s, evidence: s },
+  update_verification: { ...identificadores, verificationId: s, status: s, note: s, evidence: { type: 'object', properties: { runId: s, sha: s, test: s, url: s } } },
   get_doc: { ...identificadores, docId: s },
 }
 const tools = Object.keys(escenario.tools).map(name => ({
