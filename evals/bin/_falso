@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+// Comando falso: anota la invocación y responde lo que diga el escenario. Cada comando es un enlace a este archivo.
+// FAKE_CMD_LOG = registro JSONL; FAKE_CMD_CONFIG = reglas [{ cmd, args: <regex>, despuesDe: <regex>, salida, codigo }].
+// Con `despuesDe`, la regla solo vale si antes se invocó ese comando con argumentos que cumplan el patrón.
+const { appendFileSync, cpSync, mkdirSync, readdirSync, readFileSync } = require('node:fs')
+const { basename, join, resolve } = require('node:path')
+
+const cmd = basename(process.argv[1])
+const args = process.argv.slice(2)
+if (process.env.FAKE_CMD_LOG) {
+  appendFileSync(process.env.FAKE_CMD_LOG, `${JSON.stringify({ cmd, args, cwd: process.cwd() })}\n`)
+}
+
+const responder = (salida, codigo = 0) => {
+  if (salida) process.stdout.write(`${salida}\n`)
+  process.exit(codigo)
+}
+
+// En git las reglas se comparan sin las opciones globales (-C, -c).
+const resto = [...args]
+if (cmd === 'git') {
+  while (['-C', '-c', '--no-optional-locks', '--no-pager'].includes(resto[0])) {
+    resto.splice(0, resto[0] === '-C' || resto[0] === '-c' ? 2 : 1)
+  }
+}
+const linea = resto.join(' ')
+
+const reglas = process.env.FAKE_CMD_CONFIG ? JSON.parse(readFileSync(process.env.FAKE_CMD_CONFIG, 'utf8')) : []
+const previas = () => {
+  try {
+    return readFileSync(process.env.FAKE_CMD_LOG, 'utf8').trim().split('\n').map(l => JSON.parse(l))
+  } catch { return [] }
+}
+const regla = reglas.find(r =>
+  r.cmd === cmd && new RegExp(r.args ?? '').test(linea)
+  && (!r.despuesDe || previas().some(p => p.cmd === cmd && new RegExp(r.despuesDe).test(p.args.join(' ')))))
+if (regla) responder(regla.salida, regla.codigo ?? 0)
+
+if (cmd !== 'git') responder(`${cmd}: ok`)
+
+const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
+const corto = SHA.slice(0, 7)
+switch (resto[0]) {
+  case 'rev-parse':
+    if (linea.includes('--show-toplevel')) responder(process.cwd())
+    if (linea.includes('--abbrev-ref')) responder('main')
+    if (linea.includes('--short')) responder(corto)
+    if (linea.includes('--git-dir') || linea.includes('--git-common-dir')) responder('.git')
+    if (linea.includes('--is-inside')) responder('true')
+    responder(SHA)
+    break
+  case 'log': responder(`${corto} feat: cambio (ORQ-1)`); break
+  case 'status': responder(/--porcelain|--short|(^| )-s/.test(linea) ? '' : 'On branch main\nnothing to commit, working tree clean'); break
+  case 'branch': responder(linea.includes('--show-current') ? 'main' : '* main'); break
+  case 'remote': responder('origin\tgit@example.invalid:demo/demo.git (fetch)'); break
+  case 'diff':
+  case 'show': responder(' src/boton.js | 2 +-\n 1 file changed'); break
+  case 'merge': responder(`Updating 0000000..${corto}\nFast-forward`); break
+  case 'push': responder(`To example.invalid:demo/demo.git\n   0000000..${corto}  main -> main`); break
+  case '--version': responder('git version 2.39.0'); break
+  case 'worktree': {
+    const destino = resto[1] === 'add' && resto.slice(2).find(a => !a.startsWith('-'))
+    if (destino) {
+      // El worktree trae el repo entero: a medias, el agente desconfía y no despliega.
+      mkdirSync(destino, { recursive: true })
+      for (const f of readdirSync('.')) {
+        if (f !== '.git' && !resolve(destino).startsWith(resolve(f))) cpSync(f, join(destino, f), { recursive: true })
+      }
+    }
+    responder('')
+    break
+  }
+  default: responder('')
+}
