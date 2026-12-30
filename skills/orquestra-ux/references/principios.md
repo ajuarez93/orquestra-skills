@@ -1,6 +1,6 @@
 # Principios, lista por pantalla y brief del auditor
 
-Referencia de `orquestra-ux`. Los principios son generales; lo propio de cada proyecto está en su perfil de UX.
+Referencia de `orquestra-ux`. Incluye las reglas de inventario, evidencia, captura y rendimiento de `auditar` y `revisar`. Los principios son generales; lo propio de cada proyecto está en su perfil de UX.
 
 ## Principios
 
@@ -55,14 +55,87 @@ Para `auditar` (segunda pasada) y `revisar`. Cada punto: `cumple`, `no cumple` o
 - [ ] Los colores con significado coinciden con el perfil.
 - [ ] En el dispositivo de consulta rápida: sin desbordes, texto legible y la acción principal alcanzable.
 
+## Inventario
+
+Solo `auditar`.
+
+- **App.** `list_design_apps`. Con una, se omite `app`. Con varias, se usa la que nombró el usuario; si no nombró una y más de una tiene la plataforma, se pregunta.
+- **Fuentes.** `get_design_status` y `list_design_nav` (`platform`, `tree: true`). Las rutas del repo salen del router en web, las vistas en iOS o los destinos de navegación en Android, con comandos acotados.
+- **Con nodos:** la base son los nodos de pantalla. Si hay repo, se compara con sus rutas:
+  - Está en el repo y no en el registro: se agrega al recorrido y se informa.
+  - Está en el registro y no en el repo: se busca en la app; si no aparece, se informa como posible registro viejo.
+  - `get_design_status` marca elementos desactualizados: se dice cuántos.
+- **Sin nodos:** rutas del repo, y se ofrece la guía de `get_design_flow`.
+- **Sin repo:** solo el registro, y se dice que no se comparó.
+- **Sin nodos ni repo:** los menús visibles de la app; el informe dice `inventario parcial`.
+- La skill informa las diferencias; no edita nodos.
+- **`revisor-ux` no recibe el inventario.** Encontrar las pantallas es parte de lo que se mide. Recorre lo que piden sus encargos; la sesión que orquesta revisa en la segunda pasada las pantallas que él no alcanzó.
+
+## Evidencia
+
+Cada hallazgo de `auditar` y `revisar` dice su tipo, la pantalla (o URL) y el dispositivo.
+
+- `medido`: se observó en la app o lo dio una herramienta, y otra persona puede repetirlo.
+- `hipótesis`: se infirió. Incluye toda lectura de código sin uso real.
+- **`bloquea` exige `medido`.** Antes de entregar, la sesión que orquesta repite los pasos de cada `bloquea`. Reproducir es confirmar en la pantalla lo que el revisor describió; no hace falta que la sesión también se confunda, porque ya conoce la app.
+  - Se reproduce: queda `bloquea` y `medido`, y la captura se guarda en un archivo temporal fuera del repo.
+  - No se reproduce: pasa a `hipótesis` y `estorba`, con la nota `posible bloqueo, no reproducido`. Sigue en la tabla y no crea tarea, salvo que el usuario la pida.
+
+## Captura
+
+La toma y la sube la sesión que orquesta. **Regla única: todo `bloquea` aprobado lleva su captura adjunta** (en `revisar`, todo `bloquea`). Si no se logra, el informe dice `captura no adjunta: <motivo>` y se declara incompleto.
+
+Cómo obtener el archivo:
+- **Web:** la tool `computer` de Chrome, acción `screenshot` o `zoom` con `save_to_disk: true`; devuelve la ruta de un jpg.
+- **iOS (simulador), vía prevista:** `xcrun simctl io booted screenshot <archivo>`.
+- **Android (emulador), vía prevista:** `adb exec-out screencap -p > <archivo>`.
+
+Si la vía no deja un archivo, es `captura no adjunta`.
+
+| | `auditar` | `revisar` |
+|---|---|---|
+| Cuándo se sube | Tras el visto bueno | Al dejar el resultado; este modo no tiene visto bueno y ya escribe en la tarea |
+| Dónde | Nodo de la pantalla (`add_design_screenshot`, con `platform` y `key`); si no hay o está lleno, la nota de la auditoría (`add_attachment`) | La tarea revisada, con `add_attachment`. No va al nodo: es un cambio aún sin aprobar |
+
+| Caso | Qué se hace |
+|---|---|
+| Más de 5 MB (tope del nodo, que admite 12 capturas png, jpg o webp) | Repetir con `zoom` sobre la zona; si sigue igual y mide hasta 15 MB, a la nota |
+| Formato no válido | Volver a tomarla en png o jpg |
+| Error al subir | Un reintento, después la nota; si también falla, `captura no adjunta` |
+| Visto bueno parcial | Solo se suben las capturas de los hallazgos aprobados |
+| Sin nota (MCP viejo o el usuario no la quiere) | A la tarea del hallazgo o al doc que la reemplace; si no hay ninguno, `captura no adjunta` |
+| App con sesión y sin usuario de prueba | No se entra con otra cuenta ni se captura. Se pide el usuario; sin él, se auditan solo las pantallas públicas y lo demás es lectura de código (`hipótesis`) |
+
+No borres capturas ni crees nodos para subirlas. **Nunca captures datos de clientes.**
+
+## Rendimiento
+
+Solo `auditar` y solo web. `revisar` no lo consulta: PageSpeed mide la URL publicada, no la rama. iOS, Android, escritorio y lo que está detrás de un inicio de sesión no se miden. La medición es móvil y de la URL del dominio de la distribución.
+
+1. Usa la distribución web cuyo dominio coincide con la URL auditada. Si ninguna coincide (por ejemplo, localhost), `no medido`.
+2. Si la última medición (`get_pagespeed`) tiene 7 días o menos, úsala. Si no hay o es más vieja, avisa al usuario y llama a `measure_pagespeed`.
+3. Medir **es una escritura**, porque cambia el estado de la distribución. Es la única permitida antes del visto bueno; basta el aviso.
+4. Espera hasta 2 minutos, mientras sigue la auditoría. Un 409 indica que ya hay una en curso: espera esa. Si falla o no termina, no la repitas: usa la anterior con su fecha y la marca `más de 7 días`, o `no medido` si no hay.
+
+Umbrales por defecto ([Web Vitals](https://web.dev/articles/vitals)): **LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1**. El perfil puede cambiarlos; una métrica ausente o ilegible en el perfil usa el valor por defecto, y se dice.
+
+| Dato | Comparación | Si supera el umbral |
+|---|---|---|
+| Usuarios reales (`field`, percentil 75) | LCP, INP y CLS | Hallazgo `medido`, `estorba`, impacto medio |
+| Laboratorio, si falta el dato real | Solo LCP y CLS; aclara que es una corrida, no un percentil 75 | Hallazgo `medido (laboratorio)`, `estorba`, impacto bajo |
+| INP sin dato real | No se compara; TBT no lo sustituye | `no medido` |
+
+- Un hallazgo por métrica, categoría `rendimiento`. Nunca `bloquea`. Un valor igual al umbral cumple.
+- Cita URL, dispositivo (móvil), fecha y fuente. Vale solo para la URL medida. Si `field.source` es `origin`, di que el dato es de todo el dominio.
+
 ## Brief del auditor
 
-Texto para el subagente independiente. Sustituye lo que está entre `< >` y **no agregues nada sobre cómo funciona la app**.
+Texto para el subagente independiente. Sustituye lo que está entre `< >` y **no agregues nada sobre cómo funciona la app ni la lista de sus pantallas**.
 
 ```
 Eres <puesto del usuario principal, en una frase, con lo que NO sabe>. Es la primera vez que usas esta aplicación y nadie te la explicó.
 
-Cómo entrar: <URL o app>. Usuario: <usuario de prueba>. No uses otra cuenta ni cambies datos fuera de los encargos.
+Cómo entrar: <URL o app>. Dispositivo: <escritorio, ancho móvil de 390 px, simulador o emulador>. Usuario: <usuario de prueba>. No uses otra cuenta ni cambies datos fuera de los encargos.
 
 Encargos (hazlos en orden, como lo haría esa persona):
 1. <pregunta del perfil convertida en encargo>
@@ -77,7 +150,7 @@ Mientras trabajas, anota en el momento:
 
 No leas el código ni la documentación. No supongas lo que quiso hacer el equipo. Si no logras un encargo en 3 minutos, déjalo y anótalo como no logrado.
 
-Informe, máximo 40 líneas: por encargo, logrado o no, pasos y dónde te trabaste; después la lista de hallazgos, uno por línea: pantalla | qué pasó | qué esperabas | captura o ruta.
+Informe, máximo 40 líneas: por encargo, logrado o no, pasos y dónde te trabaste; después la lista de hallazgos, uno por línea: pantalla o URL | dispositivo | qué pasó | qué esperabas | medido o hipótesis | captura o ruta. "medido" es lo que viste al usar la app; "hipótesis" es lo que supones.
 ```
 
-El agente reporta lo que vivió. La categoría, el impacto, la gravedad y el esfuerzo los pone quien orquesta, con el perfil y el código a la vista.
+El agente reporta lo que vivió. La categoría (incluida `rendimiento`, que sale de la medición), el impacto, la gravedad y el esfuerzo los pone quien orquesta, con el perfil y el código a la vista.
