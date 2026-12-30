@@ -19,6 +19,14 @@ const TOPES = {
   descripciones: 7000, // suma de las descripciones de skills, que se cargan en cada sesión; medía 6118
 }
 
+// «## Reglas» de cada skill (ORQ-1191): al principio, porque tras compactar solo se conserva el inicio,
+// y con largos acotados para que el límite de líneas no se cumpla juntando todo en una.
+const REGLAS = {
+  ultimaLinea: 30, // contada desde la línea 1, con el frontmatter
+  linea: 450, // caracteres; la mayor medía 393
+  seccion: 1800, // caracteres; la mayor medía 1036
+}
+
 class Omitido extends Error {}
 class Aviso extends Error {}
 
@@ -103,10 +111,11 @@ function puntoReferencias() {
   const errores = []
   for (const [s, texto] of textosSkills()) {
     const carpeta = join(raiz, 'skills', s)
-    for (const [, cita] of texto.matchAll(/(?<![\w/.-])references\/([\w./-]*\w)/g)) {
-      const destino = resolve(carpeta, 'references', cita)
+    // Con o sin `${CLAUDE_SKILL_DIR}/` delante; cualquier otra carpeta antes no es una ruta de la skill.
+    for (const [, dir, cita] of texto.matchAll(/(?:(?<![\w/.-])|(?<=\$\{CLAUDE_SKILL_DIR\}\/))(references|scripts)\/([\w./-]*\w)/g)) {
+      const destino = resolve(carpeta, dir, cita)
       if (!destino.startsWith(carpeta + sep) || !existsSync(destino) || !statSync(destino).isFile()) {
-        errores.push(`skills/${s}: no existe references/${cita}`)
+        errores.push(`skills/${s}: no existe ${dir}/${cita}`)
       }
     }
   }
@@ -368,6 +377,35 @@ function puntoValidate() {
   }
 }
 
+function puntoReglas() {
+  const errores = []
+  for (const [s, texto] of textosSkills()) {
+    const ruta = `skills/${s}/SKILL.md`
+    // Los bloques de código quedan en blanco, sin mover los números de línea.
+    const lineas = texto
+      .replace(/^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm, bloque => bloque.replace(/[^\n]/g, ''))
+      .split(/\r?\n/)
+    const inicios = lineas.flatMap((l, i) => (/^## Reglas[ \t]*$/.test(l) ? [i] : []))
+    if (inicios.length !== 1) {
+      errores.push(`${ruta}: ${inicios.length ? 'sección "## Reglas" repetida' : 'falta la sección "## Reglas"'}`)
+      continue
+    }
+    const siguiente = lineas.findIndex((l, i) => i > inicios[0] && l.startsWith('## '))
+    const seccion = lineas.slice(inicios[0], siguiente < 0 ? lineas.length : siguiente)
+    while (seccion.at(-1)?.trim() === '') seccion.pop()
+    if (!seccion.some(l => l.startsWith('- '))) errores.push(`${ruta}: "## Reglas" sin ningún punto "- "`)
+    const ultima = inicios[0] + seccion.length
+    if (ultima > REGLAS.ultimaLinea) errores.push(`${ruta}: "## Reglas" termina en la línea ${ultima} (tope ${REGLAS.ultimaLinea})`)
+    seccion.forEach((l, i) => {
+      const largo = [...l].length
+      if (largo > REGLAS.linea) errores.push(`${ruta}: línea ${inicios[0] + i + 1} de ${largo} caracteres (tope ${REGLAS.linea})`)
+    })
+    const total = [...seccion.join('\n')].length
+    if (total > REGLAS.seccion) errores.push(`${ruta}: "## Reglas" de ${total} caracteres (tope ${REGLAS.seccion})`)
+  }
+  fallarSi(errores)
+}
+
 function primeraLinea(texto) {
   return String(texto).trim().split('\n')[0]
 }
@@ -375,7 +413,7 @@ function primeraLinea(texto) {
 const puntos = [
   ['Frontmatter de las skills', puntoSkills],
   ['Frontmatter de los agentes', puntoAgentes],
-  ['Rutas references/ citadas', puntoReferencias],
+  ['Rutas references/ y scripts/ citadas', puntoReferencias],
   ['Agentes declarados', puntoAgentesDeclarados],
   ['README al día', puntoReadme],
   ['Versión del plugin', puntoVersion],
@@ -386,6 +424,7 @@ const puntos = [
   ['Tools citadas permitidas', puntoToolsCitadas],
   ['Tuberías con pipefail', puntoPipefail],
   ['Cobertura de escenarios', puntoCobertura],
+  ['Reglas al inicio de cada skill', puntoReglas],
 ]
 
 for (const [i, [nombre, revisar]] of puntos.entries()) {

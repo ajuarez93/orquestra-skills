@@ -270,3 +270,49 @@ test('punto 13: avisa de lo que no tiene escenario sin cambiar el código de sal
   assert.equal(codigo, 0, salida)
   assert.match(salida, /^aviso +13\. .*agentes: .*revisor-ux/m, salida)
 })
+
+test('punto 3: script citado que no existe, con y sin ${CLAUDE_SKILL_DIR}', () => {
+  for (const cita of ['${CLAUDE_SKILL_DIR}/scripts/no-esta.mjs', 'scripts/no-esta.mjs']) {
+    const p = copia()
+    appendFileSync(join(p.raiz, 'skills/relevo/SKILL.md'), `\nCorre \`node "${cita}"\`.\n`)
+    esperaFalla(p, 3, 'scripts/no-esta\\.mjs')
+  }
+})
+
+test('punto 3: el script de relevo citado tiene que existir', () => {
+  const p = copia()
+  rmSync(join(p.raiz, 'skills/relevo/scripts/registrar-sesion.mjs'))
+  esperaFalla(p, 3, 'scripts/registrar-sesion\\.mjs')
+})
+
+// Skill mínima: el título «## Reglas» queda en la línea 7 más el relleno.
+function conSkill(cuerpo, relleno = 0) {
+  const p = copia()
+  writeFileSync(
+    join(p.raiz, 'skills/paridad/SKILL.md'),
+    `---\nname: paridad\ndescription: d\nversion: 0.1.0\n---\n<!-- tools-mcp: -->\n${'texto\n'.repeat(relleno)}${cuerpo}`
+  )
+  return p
+}
+
+test('punto 14: falta la sección, está repetida o no tiene puntos', () => {
+  esperaFalla(conSkill('## Pasos\n- uno\n'), 14, 'falta la sección')
+  esperaFalla(conSkill('## Reglas\n- uno\n## Reglas\n- dos\n'), 14, 'repetida')
+  esperaFalla(conSkill('## Reglas\nProsa sin lista.\n\n## Pasos\n- uno\n'), 14, 'sin ningún punto')
+})
+
+test('punto 14: la última línea de la sección pasa de la 30', () => {
+  // Relleno 22: título en la línea 29 y el punto en la 30. Las líneas en blanco no cuentan.
+  assert.match(validar(conSkill('## Reglas\n- uno\n\n\n## Pasos\ntexto\n', 22)).salida, /^pasa +14\./m)
+  esperaFalla(conSkill('## Reglas\n- uno\n- dos\n', 22), 14, 'línea 31')
+})
+
+test('punto 14: línea y sección sobre el largo', () => {
+  esperaFalla(conSkill(`## Reglas\n- ${'x'.repeat(449)}\n`), 14, '451 caracteres')
+  esperaFalla(conSkill(`## Reglas\n${`- ${'x'.repeat(400)}\n`.repeat(5)}`), 14, '"## Reglas" de 2024 caracteres')
+})
+
+test('punto 14: no cuenta lo que está dentro de un bloque de código', () => {
+  const p = conSkill('```md\n## Reglas\n- de ejemplo\n```\n## Reglas\n- uno\n```bash\n## Pasos\n```\n')
+  assert.match(validar(p).salida, /^pasa +14\./m)
+})
