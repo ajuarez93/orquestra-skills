@@ -11,9 +11,21 @@ version: 0.1.1
 **Regla fija: ningún valor de diseño literal fuera de la fuente de tokens de su plataforma; todo pasa por el token.** Este skill compara el código con los design tokens que el proyecto tiene registrados en [Orquestra](https://orquestra.me), señala lo escrito a mano y propone el reemplazo (o el token nuevo). Pedido por José el 10 dic 2026. Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `list_design_tokens`, `report_design_drift`, `create_note` y `search`. Si no están, ve a «Si el MCP es viejo».
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `list_design_tokens`, `report_design_drift`, `create_note` y `search`. Si falta alguna, no te detengas: dilo **una sola vez** y sigue `references/mcp-viejo.md`. Sin `list_design_tokens`, los veredictos quedan `no verificado contra Orquestra`.
 - El **repo de la app disponible** en esta máquina. En iOS y Android trabaja desde la carpeta de la app, no desde la raíz del repo.
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
+
+## Reglas
+- **No inventes**: ni tokens ni valores. Lo que no verificaste (un `sourceRef` vago, un valor dinámico) se marca `no verificado`.
+- Salida acotada: `head`, `grep -c`, `-m`; nunca archivos completos ni listas completas de tokens en el chat.
+- Responde en el idioma del usuario. Español neutro si es español.
+- En Orquestra llena todo campo para el que tengas dato real (módulo, tags, app, rama, commit); lo que no sepas queda vacío y lo dices.
+- `auditar` no escribe fuera de Orquestra. Los cambios de código van con `corregir`, tras el visto bueno donde se indica.
+- Sigue las reglas de commits y atribución del usuario o del proyecto; no reorganices el tema del proyecto.
+- Sin tokens registrados para la plataforma, detente y propón el inventario.
+- Un color cercano se cambia solo con confirmación del usuario.
+- Pide aprobación antes de registrar tokens nuevos.
+- Nunca pases la tarea a "Listo" sin que el usuario lo confirme.
 
 ## Cuándo NO usarla
 Código sin UI, tests y fixtures, previews (storybook, SwiftUI previews), assets generados, `node_modules` y builds, SVG de logos o ilustraciones, valores dinámicos (color elegido por el usuario o que llega en datos) y cambios de una sola línea. Dilo en una línea y sigue el flujo normal.
@@ -85,16 +97,3 @@ Parte de los **sin token** repetidos del último `auditar` (o corre uno).
 - Para `corregir` y `proponer` con cambios en el repo, busca la tarea con `search` o crea una con `create_task` (`moduleId` y `dueDate` reales; una tarea por plataforma si el trabajo es grande). Checklist por archivo o por grupo de archivos, solo trabajo; las verificaciones visuales van como `add_verification` con pasos concretos.
 - Rama en un worktree, no en la carpeta principal; `comment` en cada cambio de estatus; commit ligado con `update_task` (`commit`) y `create_changelog_entry` al terminar. Nunca pases la tarea a «Listo» sin que el usuario lo confirme.
 - `auditar` no necesita tarea: solo escribe en Orquestra el drift y la nota.
-
-## Si el MCP es viejo
-- **Sin `list_design_tokens`:** lee la fuente de tema local (`theme.js`, `tokens.css`, `OrchColors.swift`, `Color.kt`), úsala como mapa y dilo **una sola vez**. Los veredictos quedan `no verificado contra Orquestra`.
-- **Sin `report_design_drift`:** deja la tabla en la nota de cobertura y avisa que se actualice el MCP (instrucciones en https://orquestra.me/mcp). No te detengas por eso.
-- **Sin `create_note`:** entrega la tabla en el chat.
-
-## Reglas
-- **No inventes**: ni tokens ni valores. Lo que no verificaste (un `sourceRef` vago, un valor dinámico) se marca `no verificado`.
-- Salida acotada: `head`, `grep -c`, `-m`; nunca archivos completos ni listas completas de tokens en el chat.
-- Responde en el idioma del usuario. Español neutro si es español.
-- En Orquestra llena todo campo para el que tengas dato real (módulo, tags, app, rama, commit); lo que no sepas queda vacío y lo dices.
-- `auditar` no escribe fuera de Orquestra. Los cambios de código van con `corregir`, tras el visto bueno donde se indica.
-- Sigue las reglas de commits y atribución del usuario o del proyecto; no reorganices el tema del proyecto.

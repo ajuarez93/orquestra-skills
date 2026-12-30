@@ -11,8 +11,21 @@ version: 0.6.0
 Una spec con criterios de aceptación **antes** de implementar una tarea grande, con todo el registro dentro de [Orquestra](https://orquestra.me): la spec es un doc, la revisión queda dentro del doc, la tarea nace enlazada a ella. No se crean archivos en el repo (nada de `.specify/` ni `docs/designs/`). Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado a este proyecto (instrucciones en https://orquestra.me/mcp). Comprueba que existen las tools `get_project_context`, `create_doc`, `create_task` y `list_modules`. Si no están, **detente** y dile al usuario que conecte el MCP; no inventes un sustituto.
+- El **MCP de Orquestra** conectado a este proyecto (instrucciones en https://orquestra.me/mcp). Comprueba que existen las tools `get_project_context`, `create_doc`, `create_task` y `list_modules`. Si no están, **detente** y dile al usuario que conecte el MCP; no inventes un sustituto. Con un MCP viejo, sigue y pide **una sola vez** que lo actualicen; nunca te detengas por eso. Única excepción: sin `get_coding_context` no hay drift de convenciones; dilo y ofrece el drift normal. Detalle: `references/mcp-viejo.md`.
 - Las reglas del usuario (CLAUDE.md, convenciones de su proyecto) mandan sobre las de este skill.
+
+## Reglas
+- Pregunta al usuario solo cuando algo bloquea; si no, recomienda y avanza.
+- Salida corta; acota los comandos (`head`, `tail`, `grep -c`) y no vuelques archivos grandes.
+- Completa en Orquestra todo campo que puedas llenar con datos reales; lo que no sepas queda vacío y lo dices.
+- Sigue las reglas de commits y atribución del usuario o del proyecto.
+- Si necesitas que el usuario decida y está en la conversación, pregúntale en el chat (`AskUserQuestion` con 2-4 opciones, o texto si no hay opciones) en vez de `set_waiting_decision`; usa `set_waiting_decision` solo si vas a terminar sin respuesta, y con `options`.
+- Sin spec aprobada no se crea la tarea ni se escribe código.
+- `approve_spec` solo con un sí del usuario en este chat, dado después de ver clase y versión.
+- Nunca muevas la tarea a "Listo" antes de que el usuario verifique.
+- Lo que no verificaste se marca como no verificado.
+- Drift: no edites docs ni convenciones sin que el usuario lo pida.
+- Drift: no guardes conteos de una corrida que no terminó.
 
 ## Cuándo NO usarla
 Bugs pequeños, ajustes visuales, preguntas y tareas de menos de un día. Dilo en una línea y sigue el flujo normal.
@@ -52,29 +65,6 @@ Bugs pequeños, ajustes visuales, preguntas y tareas de menos de un día. Dilo e
 
 ## Modo drift de convenciones: `/orquestra-spec drift convenciones [distribución | todas]`
 
-Las convenciones son docs `type: 'convention'` de Orquestra: reglas que los agentes reciben antes de escribir código. Este modo revisa que el código las siga cumpliendo.
-
-1. **Lee las reglas.** `get_coding_context` con la distribución que se pidió (`distributionIds`, id de `list_distributions`; si el usuario da un nombre como "web", resuélvelo ahí). Sin distribución, revisa solo las de todo el proyecto. Con `todas`, repite el modo para cada distribución que tenga su propia convención (las de `search` con `types: ["doc"]` y título "Convenciones: …") y al final da un resumen con el conteo de cada una. Si algo sale en `truncated`, léelo completo con `get_doc` o `get_knowledge`. Los ADR y docs de API que trae la respuesta no se revisan aquí.
-2. **Clasifica cada regla.** Es *verificable* si se comprueba con grep, la existencia de un archivo o un comando acotado (por ejemplo "nunca `toISOString()`", "toda página nueva con `lazy()`", "`createNotification` con `await`"). Las de criterio o proceso ("revisa en dispositivo físico", "comentarios que explican el porqué") son *no verificables*: márcalas así, no las fuerces.
-3. **Comprueba en el repo de esa distribución.** Una búsqueda acotada por regla (`head`, `grep -c`, rutas concretas). Busca violaciones, no confirmaciones: una regla se cumple si no aparece ningún caso que la rompa. Distingue el código vivo de tests, comentarios e historia.
-4. **Entrega una tabla** regla | realidad (cumple / no cumple / no verificable) | evidencia (`archivo:línea` o el comando usado), agrupada por convención. Al final, la sección **Orphans**: las convenciones que `get_coding_context` devolvió en `orphans` (su distribución ya no existe), aunque la lista esté vacía.
-5. **Qué hacer con un desfase.** Si el código rompe una regla vigente, es trabajo real: tarea en Orquestra de inmediato. Si la regla quedó vieja (el equipo ya decidió otra cosa), propón editar la convención con `update_doc`; no la cambies sin que el usuario lo pida.
-6. **Guarda el conteo en Orquestra** (es la métrica mensual). Una nota por distribución y mes, título `Drift de convenciones – <Distribución> – AAAA-MM` (mes local), con `relatedTo: {type: "distribution", id}`. Primero búscala con `search` (`types: ["note"]`): si ya existe la del mes, reemplázala con `update_note`; si no, `create_note`. Cuerpo:
-   - Primera línea: `Cumple N · No cumple N · No verificable N · Orphans N` (N = número de reglas).
-   - Si existe la nota del mes anterior, una línea `Mes anterior: …` con su conteo y si las violaciones subieron, bajaron o siguen igual.
-   - Las reglas que no cumplen, cada una con su evidencia y el folio de la tarea que abriste (`[[ORQ-123]]`).
-   - La tabla completa del paso 4.
-   No guardes nada si la corrida no terminó (por ejemplo, si no tenías acceso al repo): dilo y no dejes una nota con conteos parciales.
-
-## Si el MCP es viejo
-Lo ideal es el MCP 1.87.0 o posterior. Con uno anterior, sigue el flujo y dile al usuario **una sola vez**, en una línea, que actualice el MCP (instrucciones en https://orquestra.me/mcp). Nunca te detengas por eso; la única excepción es la de abajo:
-- **Anterior a 1.87.0:** no existe `get_coding_context`, así que el modo drift de convenciones no puede leer las reglas. Dilo y ofrece el modo drift normal sobre un CLAUDE.md.
-- **Anterior a 1.85.0:** si `create_doc` rechaza `type: 'spec'` por valor no válido, reintenta sin `type` (el doc cae en la carpeta por defecto).
-- **Anterior a 1.84.0:** si `update_doc`, `update_idea` o `create_task` rechazan `specStatus`, `assessment` o `specDocId` por campo desconocido, sigue sin ellos (estado en el encabezado del doc, enlace solo con `relatedTo`).
-
-## Reglas
-- Pregunta al usuario solo cuando algo bloquea; si no, recomienda y avanza.
-- Salida corta; acota los comandos (`head`, `tail`, `grep -c`) y no vuelques archivos grandes.
-- Completa en Orquestra todo campo que puedas llenar con datos reales; lo que no sepas queda vacío y lo dices.
-- Sigue las reglas de commits y atribución del usuario o del proyecto.
-- Si necesitas que el usuario decida y está en la conversación, pregúntale en el chat (`AskUserQuestion` con 2-4 opciones, o texto si no hay opciones) en vez de `set_waiting_decision`; usa `set_waiting_decision` solo si vas a terminar sin respuesta, y con `options`.
+Las convenciones son docs `type: 'convention'` de Orquestra. Este modo revisa que el código las siga cumpliendo. **Antes de empezar, lee `references/drift-convenciones.md`** y sigue sus pasos.
+- Las reglas de criterio o proceso son *no verificables*: márcalas así, no las fuerces.
+- No edites docs ni convenciones sin que el usuario lo pida, y no guardes conteos de una corrida que no terminó.

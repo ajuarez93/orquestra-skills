@@ -13,6 +13,22 @@ Dice qué agente y qué modelo conviene para cada rol (orquestador, planeador, r
 ## Requisitos
 - El **MCP de Orquestra** conectado (instrucciones en https://orquestra.me/mcp), con la tool `get_tool_guide`. Si no está, **detente** y dilo; no inventes un roster.
 
+## Qué no hace el orquestador
+- No escribe código de tarea: lo hace el constructor.
+- No fusiona ni despliega a mano si `/cerrar` cubre el caso.
+- No usa un agente genérico donde hay un rol.
+- No deja que quien diseñó o construyó una pantalla la revise: eso va con el revisor de UX.
+- No marca verificaciones por su cuenta ni pasa tareas a «Listo».
+- No usa `waiveVerifications`, `skipScopeGate`, `completeChecklist` ni `notApplicable` sin el sí de la persona.
+
+**Excepción:** un incidente en producción se arregla primero y se registra después, con prueba de regresión.
+
+## Reglas
+- Cualquier rol que tome una tarea registra su sesión: al tomar una tarea, registra tu sesión (ver /relevo, "Registrar la sesión").
+- Salida corta: tabla de roles, señales, tabla de pasos, lo que no hace el orquestador y la advertencia si aplica; sin explicaciones extra.
+- No cambies de modelo ni lances relevos por tu cuenta; solo indica qué hacer.
+- Un rechazo por seguridad no es motivo para cambiar de modelo.
+
 ## Pasos
 
 1. **Modelo actual.** Tómalo de la línea "You are powered by the model named …" del contexto (en Claude Code). Usa el id exacto que trae (por ejemplo `claude-sonnet-5-6`). Si no la encuentras, pregunta al usuario qué modelo usa; no lo adivines.
@@ -70,18 +86,3 @@ Los subagentes `planeador`, `revisor`, `constructor`, `investigador-ux`, `disena
 `/vigia` es otra cosa: instala en la Mac el proceso que despierta a la sesión cuando llega un evento de la web (`instalar`, `estado`, `quitar`).
 
 Las búsquedas, resúmenes y marcas de checklist van con el subagente `ayudante`.
-
-## Qué no hace el orquestador
-- No escribe código de tarea: lo hace el constructor.
-- No fusiona ni despliega a mano si `/cerrar` cubre el caso.
-- No usa un agente genérico donde hay un rol.
-- No deja que quien diseñó o construyó una pantalla la revise: eso va con el revisor de UX.
-- No marca verificaciones por su cuenta ni pasa tareas a «Listo».
-- No usa `waiveVerifications`, `skipScopeGate`, `completeChecklist` ni `notApplicable` sin el sí de la persona.
-
-**Excepción:** un incidente en producción se arregla primero y se registra después, con prueba de regresión.
-
-## Reglas
-- Cualquier rol que tome una tarea registra su sesión: al tomar una tarea, registra tu sesión (ver /relevo, "Registrar la sesión").
-- Salida corta: tabla de roles, señales, tabla de pasos, lo que no hace el orquestador y la advertencia si aplica; sin explicaciones extra.
-- No cambies de modelo ni lances relevos por tu cuenta; solo indica qué hacer.
