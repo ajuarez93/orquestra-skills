@@ -1,7 +1,7 @@
 ---
 name: paridad
 description: "Crea las tareas hermanas de iOS y Android a partir de una tarea web terminada, con los archivos equivalentes y el diff de referencia (requiere el MCP de Orquestra). Úsala cuando una tarea web ya tiene commit y el usuario pida paridad móvil, hermanas o tareas para iOS y Android, o invoque /paridad <folio>. `--construir` (opcional) lanza un subagente por app. No la uses si la tarea no tiene commit ni para cambios que solo existen en una plataforma."
-version: 0.1.1
+version: 0.1.2
 ---
 <!-- agentes: -->
 <!-- tools-mcp: get_task, list_distributions, list_modules, create_task, update_task, list_tasks, list_relations -->
@@ -26,6 +26,7 @@ La paridad móvil es prioridad. Cuando una tarea web termina, las hermanas de iO
 
 ### 1. Leer la tarea web
 1. `get_task` con el folio. Anota `id`, título, descripción (Problema y Criterios), módulo, `scope` y commits.
+   **Tarea ocupada.** Si `get_task` trae `activeAgents`, una entrada es tuya solo si esta sesión la puso (pasó la tarea a En progreso o marcó presencia en esta conversación). Cualquier otra es de otra sesión, aunque tenga tu mismo nombre: **detente**, no crees hermanas ni escribas en la tarea, y di quién la tiene, su rama y desde cuándo. La marca caduca a los 15 min.
 2. Si no hay commit ligado, **detente**: no hay diff de referencia.
 3. `list_distributions` para tener el `distId` de iOS y de Android y el repo de cada una.
 4. Saca el diff de referencia: `git -C <repo-web> show --stat <sha> | head -30`. Guarda los archivos tocados y el comportamiento nuevo en dos o tres frases.

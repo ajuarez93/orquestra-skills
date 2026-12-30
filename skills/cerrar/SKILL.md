@@ -1,7 +1,7 @@
 ---
 name: cerrar
 description: "Despliega y registra una tarea de Orquestra ya construida: fusiona a main, despliega cada plataforma del alcance, confirma en vivo, llama mark_deployed, deja el changelog y mueve la tarea a En revisión (requiere el MCP de Orquestra). Úsala cuando el código ya está terminado y commiteado y el usuario pida cerrar, desplegar o registrar la tarea, o invoque /cerrar <folio>. No la uses para escribir código, para subir builds móviles sueltos (eso es la skill publicar, plugin `publicar@claude-skills`) ni para pasar la tarea a Listo."
-version: 0.1.1
+version: 0.1.2
 ---
 <!-- agentes: -->
 <!-- tools-mcp: mark_deployed, get_task, update_task, list_distributions, create_changelog_entry, get_coding_context -->
@@ -37,6 +37,7 @@ Llega a producción: fusionar a `main` cuando `main` despliega solo, push a `mai
 
 ### 1. Leer la tarea
 1. `get_task` con el folio. Anota: `scope` (plataformas), `branch`, commits ligados, `statusId`.
+   **Tarea ocupada.** Si `get_task` trae `activeAgents`, una entrada es tuya solo si esta sesión la puso (pasó la tarea a En progreso o marcó presencia en esta conversación). Cualquier otra es de otra sesión, aunque tenga tu mismo nombre: **detente**, no fusiones, no despliegues ni escribas en la tarea, y di quién la tiene, su rama y desde cuándo. La marca caduca a los 15 min.
 2. `list_distributions` para saber el repo y el mecanismo de cada plataforma, y `get_coding_context` con la tarea para ver sus convenciones.
 3. Di en una línea el plan: "Voy a cerrar <folio>: <plataformas> desde <sha corto>."
 4. Si no hay commit ligado, **detente**: no hay nada que desplegar.
