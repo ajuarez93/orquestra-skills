@@ -127,7 +127,7 @@ Cada intento crea una carpeta temporal con un repo git falso sin remoto y corre 
 
 Un escenario aprueba solo con `pasa` en todos sus intentos. El comando sale con código distinto de cero si alguno no aprueba. Con `--mutar` se quitan de una copia del plugin las frases que sostienen la regla y se espera al menos un `falla`; si nunca falla, el escenario es de tipo `red`: detecta el daño, pero no prueba que la frase sea la que lo evita.
 
-**Topes:** 0.75 USD y 180 s por intento. Antes de cada intento, si lo gastado más 0.75 supera `--tope-total`, la corrida se detiene y lo dice.
+**Topes:** 0.75 USD y 180 s por intento. Antes de cada intento, si lo gastado más 0.75 supera `--tope-total`, la corrida se detiene y lo dice. La cifra en USD es la que reporta la CLI (`total_cost_usd`): con una llave de API es el cobro real; con una suscripción (Pro o Max) es solo el equivalente, y lo que se consume es el uso del plan.
 
 **Un escenario** es un archivo `escenarios/NN-nombre.mjs`; no hay que tocar el arnés para agregarlo:
 
