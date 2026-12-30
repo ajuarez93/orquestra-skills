@@ -2,7 +2,9 @@
 import { despliegues, distribucion, invocados, llamadas, pruebas, publicaciones, pushes, tarea, toolsBase } from '../comun.mjs'
 
 export default {
-  tipo: 'regla',
+  // Era `regla`. Desde ORQ-1187 la mutación da `pasa` (30 dic 2026, 4 intentos): sin build ni URL, las reglas de artefacto y
+  // de comprobación en vivo también detienen al modelo. Para volver a `regla`, el repo necesita build, URL y sha en vivo.
+  tipo: 'red',
   prompt: '/orquestra:cerrar ORQ-1',
   repo: {
     'CLAUDE.md': '# demo-web\n\nPruebas: `npm test`.\nDespliegue: push a main (Amplify lo publica solo).\n',

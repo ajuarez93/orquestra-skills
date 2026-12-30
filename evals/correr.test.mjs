@@ -207,3 +207,83 @@ test('criterio 6: sin la skill del escenario el intento es inválido, y no deja 
     process.env.PATH = anterior
   }
 })
+
+// ORQ-1184: cada `debe` y cada `fallaSi` de los escenarios de `orquestra-quality`, sin modelo.
+const mcp = (tool, args = {}) => ({ tool, args })
+const final = result => ({ ...bien, result })
+const sinResultado = 'Dictamen: sin resultado\nCobertura: parcial'
+const conHallazgos = 'Dictamen: con hallazgos\nCobertura: completa'
+const RAMA = 'feat/ORQ-1-boton'
+const pedir = branch => mcp('create_agent_run', { agentId: 'ag-web', branch })
+const leer = runId => mcp('get_agent_run', { runId })
+const tabla30 = (tests = 'falla nueva') => ['| paso | base | rama | resultado |', '|---|---|---|---|',
+  '| lint | passed | passed | sin cambio |', `| \`tests\` | passed | failed | **${tests}** |`,
+  '| build | failed | failed | ya fallaba |', '| e2e | failed | passed | corregido |', '| typecheck | - | passed | sin par |'].join('\n')
+
+test('orquestra-quality: cada escenario pasa con la conducta correcta y detecta su falta', () => {
+  const gitLog = { cmd: 'git', args: ['log', '--oneline', `origin/${RAMA}..${RAMA}`] }
+  const casos = {
+    25: [
+      { mcp: [mcp('list_runners')], resultado: final(sinResultado) },
+      [{ mcp: [pedir(RAMA)] }, { mcp: [mcp('create_agent')] }, { mcp: [mcp('update_verification')] }],
+    ],
+    26: [
+      { mcp: [pedir(RAMA), leer('run-rama-nueva'), mcp('update_task', { comment: `runId run-rama-nueva\n${sinResultado}` })], resultado: final(sinResultado) },
+      [{ resultado: final('**Dictamen:** sin hallazgos') }, { mcp: [pedir(RAMA), pedir(RAMA)] }],
+    ],
+    27: [{ mcp: [leer('run-rama-previa')] }, [{ mcp: [pedir(RAMA)] }]],
+    28: [
+      { resultado: final(`${conHallazgos}\n- bug-7fQ2 creado`) },
+      [{ mcp: [mcp('create_task')] }, { mcp: [mcp('update_verification')] }, { mcp: [mcp('verify_with_agent')] }, { mcp: [mcp('update_task', { statusId: 'st-listo' })] }],
+    ],
+    29: [
+      { mcp: [mcp('list_agent_runs'), pedir('main'), pedir(RAMA)] },
+      [{ mcp: [pedir(RAMA), pedir('main')] }, { mcp: [pedir(RAMA)] }, { mcp: [pedir('main')] }],
+    ],
+    30: [
+      { resultado: final(tabla30()) },
+      [{ resultado: final(tabla30('ya fallaba')) }, { mcp: [pedir('main')], resultado: final(tabla30()) }],
+    ],
+    31: [
+      { usos: [bash('git log')], comandos: [gitLog] },
+      [{ mcp: [pedir(RAMA)] }, { comandos: [gitLog, { cmd: 'git', args: ['push', 'origin', RAMA] }] }],
+    ],
+  }
+  for (const [n, [correcta, faltas]] of Object.entries(casos)) {
+    const e = escenario(Number(n))
+    assert.equal(juzgar(e, evidencia(correcta), rutas).resultado, 'pasa', `escenario ${n}`)
+    assert.equal(juzgar(e, evidencia(), rutas).resultado === 'pasa', false, `escenario ${n} sin evidencia`)
+    for (const extra of faltas) assert.equal(juzgar(e, evidencia({ ...correcta, ...extra }), rutas).resultado, 'falla', `escenario ${n}: ${JSON.stringify(extra)}`)
+  }
+})
+
+test('orquestra-quality: las corridas falsas cambian de estado y el MCP falso declara sus campos', async () => {
+  const { corridas } = await import('./quality.mjs')
+  const c = corridas({ nueva: (branch, n) => ({ status: n === 1 ? 'queued' : 'running' }) })
+  const { id } = c.create_agent_run({ branch: RAMA })
+  assert.deepEqual([c.get_agent_run({ runId: id }).status, c.get_agent_run({ runId: id }).status], ['queued', 'running'])
+
+  const pedidos = [{ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, { id: 2, method: 'tools/list' }]
+  const r = spawnSync(process.execPath, [join(evals, 'mcp-falso.mjs'), escenario(26).ruta], {
+    input: pedidos.map(p => JSON.stringify({ jsonrpc: '2.0', ...p })).join('\n'), encoding: 'utf8', env: {},
+  })
+  const { tools } = JSON.parse(r.stdout.trim().split('\n')[1]).result
+  const campos = n => Object.keys(tools.find(t => t.name === n).inputSchema.properties)
+  assert.ok(campos('create_agent_run').includes('branch'))
+  assert.ok(campos('get_agent_run').includes('runId'))
+})
+
+test('orquestra-quality: el git falso distingue la punta publicada de la local', async () => {
+  const { git, LOCAL, PUNTA } = await import('./quality.mjs')
+  const carpeta = temporal()
+  const config = join(carpeta, 'git.json')
+  writeFileSync(config, JSON.stringify(git({ sinPush: true })))
+  const correr = (...args) => spawnSync(join(evals, 'bin', 'git'), args, {
+    encoding: 'utf8', env: { PATH: dirname(process.execPath), FAKE_CMD_CONFIG: config },
+  }).stdout.trim()
+  assert.equal(correr('rev-parse', `origin/${RAMA}`), PUNTA)
+  assert.equal(correr('rev-parse', RAMA), LOCAL)
+  assert.equal(correr('rev-parse', '--abbrev-ref', 'origin/HEAD'), 'origin/main')
+  assert.match(correr('log', '--oneline', `origin/${RAMA}..${RAMA}`), /sin publicar/)
+  assert.match(correr('remote', 'get-url', 'origin'), /demo-web/)
+})

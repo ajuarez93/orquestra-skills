@@ -26,4 +26,4 @@ El papel del usuario en una frase, cómo entrar (URL o app, y el usuario de prue
 Editar, escribir o borrar archivos; correr shell; crear o mover tareas; aprobar verificaciones; entrar con una cuenta distinta a la del brief.
 
 ## Informe final
-Máximo 40 líneas. Primero, por encargo: logrado o no, pasos y dónde te trabaste. Después los hallazgos, de más a menos grave, uno por línea: `pantalla | qué pasó | qué esperabas | evidencia`.
+Máximo 40 líneas. Primero, por encargo: logrado o no, pasos y dónde te trabaste. Después los hallazgos, de más a menos grave, uno por línea: `pantalla o URL | dispositivo | qué pasó | qué esperabas | medido o hipótesis | evidencia`. `medido`: lo observaste al usar la app y otra persona puede repetirlo. `hipótesis`: lo infieres (incluye lo visto solo en capturas del brief).

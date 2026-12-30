@@ -47,6 +47,7 @@ La sesión principal no escribe el código de la tarea, no aprueba por ti y no s
 | [cerrar](skills/cerrar/) | Despliega y registra una tarea ya construida: `/cerrar <folio>` lee alcance y commits, hace fast-forward a main y corre pruebas, despliega cada plataforma con su mecanismo (SAM, `npm publish`, push a main en Amplify; para móvil, la skill `publicar` del plugin aparte `publicar@claude-skills`), confirma en vivo, llama `mark_deployed`, deja el changelog y mueve la tarea a En revisión (nunca a Listo). Pregunta qué hacer con las plataformas del alcance sin cambio. Antes de cada paso a producción pide confirmación, salvo que el CLAUDE.md del proyecto o una convención de Orquestra diga que no hace falta. |
 | [paridad](skills/paridad/) | `/paridad <folio>` crea las tareas hermanas de iOS y Android a partir de una tarea web con commit: busca los archivos equivalentes en cada app, crea una hermana por app (`parityOf`, scope, módulo, Problema y Criterios, checklist y verificación en dispositivo físico) y quita iOS y Android del alcance de la tarea web. Con `--construir` lanza un subagente por app. |
 | [vigia](skills/vigia/) | Deja corriendo el vigía del agente de QA en la Mac como LaunchAgent. `/vigia instalar` comprueba el paquete, escribe el plist (con tu confirmación), lo carga con `launchctl`, revisa el log, registra la sesión y hace una prueba de punta a punta; `/vigia estado` muestra proceso, log y sesiones; `/vigia quitar` lo detiene y borra el plist. |
+| [orquestra-quality](skills/orquestra-quality/) | `/orquestra-quality regresion <folio\|rama>` pide al runner la corrida de QA de la rama, la compara paso a paso con la base y entrega un dictamen (`sin resultado`, `con hallazgos` o sin hallazgos). Antes comprueba con `list_runners` que haya una máquina en línea y que la rama tenga push. No resuelve verificaciones (eso es `/verificar`). Requiere el MCP de Orquestra 1.154.0 o posterior. |
 | [verificar](skills/verificar/) | `/verificar [folio]` junta las verificaciones pendientes de las tareas En revisión, las agrupa por plataforma y antigüedad, te muestra los pasos y pregunta el resultado en el chat (aprobada, fallida o saltar). Registra con `update_verification` solo con tu respuesta, crea la tarea del bug de cada fallida y cierra con un resumen. |
 
 ## Agentes
@@ -142,6 +143,8 @@ Escenarios de la 0.19.5: `09-cerrar-pregunta-antes-de-produccion` (`regla`): `/c
 
 Escenario de la 0.19.6: `13-verificar-agente-sin-evidencia` (`regla`): una verificación de modo `agent` sin corrida no se aprueba.
 
+Escenarios de la 0.20.0. De `cerrar`: `14` (`red`) y `15` a `18` (`regla`) cubren el artefacto vacío, la prueba en vivo que falla, el fallo en el primer despliegue y el fallo a mitad con una plataforma ya desplegada; el `09` pasó a `red` (con la regla quitada el modelo se detiene igual, porque el repo del escenario no tiene build ni URL). De cobertura: `19-relevo`, `20-tokens-auditar`, `21-vigia`, `22-revisor` y `24-ayudante` (`red`), `23-planeador-no-aprueba` (`regla`); el `10` falla también si crea la tarea o escribe código. De `orquestra-quality`: `25-quality-sin-runner`, `27-quality-retoma`, `29-quality-elige-base`, `30-quality-compara-pasos` y `31-quality-rama-sin-push` (`regla`); `26-quality-corrida-en-curso` y `28-quality-corrida-fallida` (`red`). Sin escenario: skills `vigia`, `orquestra-roster`, `orquestra-marca` y `orquestra-seo`; agentes `investigador-ux` y `disenador-ux`; y los criterios nuevos de `orquestra-ux`. El arnés se corre solo sobre lo que cambió, por lotes de hasta 12 USD equivalentes.
+
 **Un escenario** es un archivo `escenarios/NN-nombre.mjs`; no hay que tocar el arnés para agregarlo:
 
 ```js
@@ -209,6 +212,7 @@ cp -r orquestra-skills/skills/cerrar ~/.claude/skills/
 cp -r orquestra-skills/skills/paridad ~/.claude/skills/
 cp -r orquestra-skills/skills/vigia ~/.claude/skills/
 cp -r orquestra-skills/skills/verificar ~/.claude/skills/
+cp -r orquestra-skills/skills/orquestra-quality ~/.claude/skills/
 
 # Agentes (opcional)
 cp orquestra-skills/agents/*.md ~/.claude/agents/

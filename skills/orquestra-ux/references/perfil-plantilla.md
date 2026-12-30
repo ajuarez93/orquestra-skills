@@ -41,6 +41,16 @@ Cada pantalla ayuda a responder al menos una. Si no, se cuestiona la pantalla.
 Además de funcionar: el usuario principal entiende la pantalla sin ayuda; texto en su lenguaje; estados de carga, error, sin datos y éxito; WCAG 2.2 AA; usable en el dispositivo de consulta rápida; componentes y tokens existentes; revisión visual y funcional (`/orquestra-ux revisar`) antes de En revisión.
 ```
 
+## Línea opcional de rendimiento
+
+Va en «Dispositivos», solo si el proyecto quiere valores distintos a los de `principios.md`:
+
+```markdown
+- Rendimiento (web, móvil): LCP ≤ 2.5 s; INP ≤ 200 ms; CLS ≤ 0.1
+```
+
+Si el perfil pasaría de 2500 caracteres, no la agregues: propón qué recortar y, mientras, rigen los valores por defecto.
+
 ## Ejemplo lleno (resumen)
 
 - **Principal:** gerente de planta o responsable ambiental. Decide si una condición del agua afecta su operación. No se le puede exigir saber hidrología ni estadística. (hipótesis)
