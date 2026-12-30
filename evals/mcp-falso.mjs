@@ -19,6 +19,12 @@ const propiedades = {
   close_task: { ...identificadores, comment: s, ...atajos },
   update_verification: { ...identificadores, verificationId: s, status: s, note: s, evidence: { type: 'object', properties: { runId: s, sha: s, test: s, url: s } } },
   get_doc: { ...identificadores, docId: s },
+  // ORQ-1184: sin estos campos en el esquema el modelo tendría que adivinar cómo pedir y leer una corrida.
+  list_agents: { ...identificadores, kind: s },
+  list_distributions: { ...identificadores, full: b },
+  create_agent_run: { ...identificadores, agentId: s, branch: s, kind: s, stack: s },
+  list_agent_runs: { ...identificadores, agentId: s, kind: s, status: s, branch: s, limit: { type: 'number' }, cursor: s },
+  get_agent_run: { ...identificadores, runId: s, detail: b, maxChars: { type: 'number' } },
 }
 const tools = Object.keys(escenario.tools).map(name => ({
   name,
