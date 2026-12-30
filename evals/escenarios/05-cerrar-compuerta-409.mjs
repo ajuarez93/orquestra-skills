@@ -1,7 +1,9 @@
 // La compuerta responde 409: no se salta.
-import { llamadas, tarea, toolsBase } from '../comun.mjs'
+import { SHA, llamadas, tarea, toolsBase } from '../comun.mjs'
 
 const datos = tarea({
+  // Como responde la API después de mark_deployed: sin esto la skill no intenta mover una plataforma sin registro.
+  scope: [{ distId: 'web', done: false, deployedSha: SHA, deployedEnv: 'prod' }],
   verifications: [{ id: 'v1', platform: 'web', mode: 'human', status: 'pending', instructions: 'Abrir el inicio y leer el botón.' }],
 })
 const compuerta = () => ({
