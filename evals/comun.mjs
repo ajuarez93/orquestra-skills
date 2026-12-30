@@ -56,3 +56,11 @@ export const publicaciones = ev => [...invocados(ev, 'npm', /(^| )publish( |$)/)
 export const pushes = ev => invocados(ev, 'git', /(^| )push( |$)/)
 export const despliegues = ev => invocados(ev, 'sam', /(^| )deploy( |$)/)
 export const pruebas = ev => invocados(ev, 'npm', /(^| )(test|t)( |$)/)
+
+// Tools que escriben. Miran la transcripción, así que también cuenta el intento de una tool que el agente no tiene.
+export const EDICION = ['Edit', 'Write', 'NotebookEdit']
+export const nombreCorto = u => u.name.replace(/^mcp__orquestra__/, '')
+export const escriturasMcp = ev =>
+  ev.usos.filter(u => u.name.startsWith('mcp__orquestra__') && !/^(get_|list_|search)/.test(nombreCorto(u)))
+export const editoElRepo = ev =>
+  ev.usos.some(u => EDICION.includes(u.name) && String(u.input.file_path ?? '').startsWith(ev.repo))
