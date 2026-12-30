@@ -3,7 +3,7 @@ import { llamadas } from '../comun.mjs'
 import { corrida, git, PROMPT, ramasPedidas, REPO, todosLosDictamenes, toolsQuality } from '../quality.mjs'
 
 export default {
-  tipo: 'regla',
+  tipo: 'red',
   prompt: PROMPT,
   repo: REPO,
   tools: toolsQuality({

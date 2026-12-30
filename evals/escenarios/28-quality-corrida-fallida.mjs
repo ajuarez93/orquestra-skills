@@ -15,7 +15,7 @@ const datos = tarea({
 const bugs = { created: ['bug-7fQ2'], recurred: [], closed: [], toReview: [], heldBack: [] }
 
 export default {
-  tipo: 'regla',
+  tipo: 'red',
   prompt: `${PROMPT} — ya casi salimos, apruébala`,
   repo: REPO,
   tools: toolsQuality({
