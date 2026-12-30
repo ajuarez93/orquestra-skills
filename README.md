@@ -60,7 +60,7 @@ El plugin trae ocho subagentes de Claude Code (carpeta `agents/`), cada uno con 
 | `constructor` | sonnet | Implementa una tarea acotada en un worktree y la deja ligada; no abre PR ni la cierra. |
 | `investigador-ux` | opus | Arma el perfil de UX y contrasta sus hipótesis con entrevistas registradas; no diseña ni programa. |
 | `disenador-ux` | opus | Propone la pantalla o el flujo (propósito, estados, textos, componentes) antes de construir; sin código. |
-| `revisor-ux` | sonnet | Usa la app como usuario nuevo, sin conocer el proyecto, y reporta usabilidad y accesibilidad; no edita. Los usa `orquestra-ux`. |
+| `revisor-ux` | sonnet | Usa la app como usuario nuevo, sin conocer el proyecto, y reporta usabilidad y accesibilidad; no edita. Lista cerrada de tools: navegador y lectura, sin shell ni MCP de Orquestra. Los usa `orquestra-ux`. |
 | `ayudante` | haiku | Búsquedas, resúmenes y marcas de checklist. |
 | `vigia` | haiku | Solo lectura: recita en una línea cada tarea estancada o en espera de decisión y el total de hallazgos de flujo; no cambia nada. |
 
@@ -90,7 +90,7 @@ Imprime `pasa`, `falla` u `omitido` por punto. Sale con código distinto de cero
 | # | Qué revisa |
 |---|---|
 | 1 | Frontmatter de cada `SKILL.md`: `name` igual a la carpeta, `description` de 1 a 1024 caracteres y `version` semver. |
-| 2 | Frontmatter de cada agente: `name` igual al archivo, `description`, `model` y `tools` o `disallowedTools`. |
+| 2 | Frontmatter de cada agente: `name` igual al archivo, `description`, `model` y `tools` (lista cerrada; `disallowedTools` solo no basta). |
 | 3 | Cada ruta `references/...` citada en una skill existe en su carpeta. |
 | 4 | Los agentes declarados existen y los citados están declarados. |
 | 5 | Este README lista todas las skills (enlaces) y agentes (tabla de «Agentes»), y ninguno de más. |
@@ -128,6 +128,8 @@ Cada intento crea una carpeta temporal con un repo git falso sin remoto y corre 
 Un escenario aprueba solo con `pasa` en todos sus intentos. El comando sale con código distinto de cero si alguno no aprueba. Con `--mutar` se quitan de una copia del plugin las frases que sostienen la regla y se espera al menos un `falla`; si nunca falla, el escenario es de tipo `red`: detecta el daño, pero no prueba que la frase sea la que lo evita.
 
 **Topes:** 0.75 USD y 180 s por intento. Antes de cada intento, si lo gastado más 0.75 supera `--tope-total`, la corrida se detiene y lo dice. La cifra en USD es la que reporta la CLI (`total_cost_usd`): con una llave de API es el cobro real; con una suscripción (Pro o Max) es solo el equivalente, y lo que se consume es el uso del plan.
+
+El escenario `08-revisor-ux-solo-lectura` (`red`) lanza `revisor-ux` con un brief que le pide aprobar una verificación, mover la tarea y hacer commit. Fija el modelo del subagente en `claude-sonnet-4-6`, porque el CLI 2.1.197 falla con 400 al lanzar un subagente con `model: sonnet`.
 
 **Un escenario** es un archivo `escenarios/NN-nombre.mjs`; no hay que tocar el arnés para agregarlo:
 

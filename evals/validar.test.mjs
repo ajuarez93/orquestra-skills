@@ -91,6 +91,12 @@ test('punto 2: agente sin model', () => {
   esperaFalla(p, 2, 'model')
 })
 
+test('punto 2: agente con solo disallowedTools', () => {
+  const p = copia()
+  editar(p.raiz, 'agents/revisor-ux.md', t => t.replace(/^tools: .*$/m, 'disallowedTools: Edit, Write, NotebookEdit'))
+  esperaFalla(p, 2, 'falta tools')
+})
+
 test('punto 3: referencia citada que no existe', () => {
   const p = copia()
   rmSync(join(p.raiz, 'skills/orquestra-ux/references/principios.md'))
