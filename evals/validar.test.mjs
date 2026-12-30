@@ -174,3 +174,27 @@ test('punto 8: plugin.json inválido', () => {
   writeFileSync(join(p.raiz, '.claude-plugin/plugin.json'), '{ "name": ')
   esperaFalla(p, 8, '')
 })
+
+test('punto 7: cuentan las tools registradas con accessTool y en un bucle', () => {
+  const p = copia()
+  appendFileSync(
+    p.mcp,
+    `
+  const accessTool = (name, description, schema, run) => server.registerTool(name, { description }, run)
+  accessTool('tool_de_acceso', 'd', {}, run)
+  accessTool(
+    'tool_de_acceso_partida', 'd', {}, run)
+  for (const [name, route, label] of [['tool_de_bucle_uno', 'a', 'x'], ['tool_de_bucle_dos', 'b', 'y']]) {
+    server.registerTool(
+      name,
+      {}
+    )
+  }
+`
+  )
+  const nuevas = 'tool_de_acceso, tool_de_acceso_partida, tool_de_bucle_uno, tool_de_bucle_dos'
+  editar(p.raiz, 'skills/vigia/SKILL.md', t => t.replace(/^<!-- tools-mcp:/m, `<!-- tools-mcp: ${nuevas},`))
+  const { codigo, salida } = validar(p)
+  assert.equal(codigo, 0, salida)
+  assert.match(salida, /^pasa +7\./m, salida)
+})
