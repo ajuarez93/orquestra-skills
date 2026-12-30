@@ -1,10 +1,10 @@
 ---
 name: orquestra-roster
 description: "Muestra el roster de agentes por rol y modelo de Orquestra con su cadena de relevo y qué agente o skill usar en cada paso del trabajo (requiere el MCP de Orquestra). Úsala cuando el usuario pregunte qué modelo usar para orquestar, planear, revisar o construir, pregunte qué agente o skill toca en un paso, o invoque /orquestra-roster. Detecta el modelo actual y avisa si no es el recomendado para orquestar."
-version: 0.2.1
+version: 0.2.2
 ---
 <!-- agentes: planeador, revisor, constructor, investigador-ux, disenador-ux, revisor-ux, ayudante, vigia -->
-<!-- tools-mcp: get_tool_guide, get_project_context, create_task, mark_deployed -->
+<!-- tools-mcp: get_tool_guide, get_project_context, create_task, mark_deployed, set_task_presence -->
 
 # orquestra-roster
 
@@ -59,7 +59,7 @@ Los subagentes `planeador`, `revisor`, `constructor`, `investigador-ux`, `disena
 | 2. Idea o tarea grande (más de un día, multiplataforma, o que toca API, reglas de acceso o esquema) | Planeador y revisor | `/orquestra-spec <idea o folio>` | Spec como doc, revisión en frío y, con tu visto bueno, la tarea con checklist y verificaciones |
 | 3. Tarea chica o bug | Orquestador | `create_task` con «Problema» y «Criterios», o «Cómo se reproduce» y «Causa» | Tarea lista para construir, con un solo entregable |
 | Pantalla nueva o cambio de estructura (antes de construir) | Diseñador de UX | `/orquestra-ux disenar <folio>`; sin perfil de UX, primero `/orquestra-ux perfil` (investigador de UX) | Doc de diseño con estados, textos y criterios; con tu visto bueno pasa al constructor |
-| 4. Construir | Constructor | Subagente `constructor`: un worktree y una rama por tarea. En paralelo, solo lo que propone `parallelizable` y con tu visto bueno | Commit ligado a la tarea, pruebas corridas, changelog y verificaciones registradas; sin push ni PR |
+| 4. Construir | Constructor | Subagente `constructor`: un worktree y una rama por tarea. Si tú ya marcaste la tarea (En progreso o `set_task_presence`), pon en el brief "Presencia del orquestador: <nombre en `activeAgents`>"; sin esa línea el constructor la toma como ocupada por otro y se detiene. En paralelo, solo lo que propone `parallelizable` y con tu visto bueno | Commit ligado a la tarea, pruebas corridas, changelog y verificaciones registradas; sin push ni PR |
 | Cambio de frontend construido (antes de En revisión) | Revisor de UX | `/orquestra-ux revisar <folio>` | Hallazgos de uso real y las verificaciones para la persona |
 | 5. Paridad móvil (web con commit) | Orquestador; un subagente por app si construye | `/paridad <folio>`, con `--construir` para construirlas | Tareas hermanas de iOS y Android con archivos equivalentes, checklist y verificación en dispositivo físico |
 | 6. Desplegar y registrar | Orquestador | `/cerrar <folio>`; builds de tienda con `/publicar` (plugin aparte `publicar@claude-skills`) | Fusión a main, despliegue confirmado en vivo, `mark_deployed`, changelog y tarea En revisión |
