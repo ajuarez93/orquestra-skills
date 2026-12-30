@@ -4,7 +4,7 @@ description: "Despliega y registra una tarea de Orquestra ya construida: fusiona
 version: 0.1.1
 ---
 <!-- agentes: -->
-<!-- tools-mcp: mark_deployed, get_task, update_task, list_distributions, create_changelog_entry -->
+<!-- tools-mcp: mark_deployed, get_task, update_task, list_distributions, create_changelog_entry, get_coding_context -->
 
 # cerrar
 
@@ -15,6 +15,14 @@ Para la disciplina general de despliegue (worktree limpio, verificar antes de pu
 ## Requisitos
 - El **MCP de Orquestra** conectado, con `get_task`, `update_task`, `list_distributions`, `mark_deployed` y `create_changelog_entry`. Si no están, **detente** y dilo.
 - Las reglas del usuario (CLAUDE.md del repo) mandan sobre esta skill. Si dicen que el usuario despliega o que hay que pedir permiso, se respeta.
+
+## Confirmación antes de producción
+Llega a producción: fusionar a `main` cuando `main` despliega solo, push a `main`, `sam deploy`, `npm publish` y subir a una tienda. Antes de cada una de esas acciones, pregunta en el chat y espera la respuesta, aunque el usuario haya invocado `/cerrar`: invocar la skill no es confirmar. Aplica igual antes de fusionar a `main` aunque no despliegue solo.
+
+- Nombra la acción y el destino: "¿Fusiono <rama> (<sha corto>) a `main` de <repo> y despliego con <mecanismo>?"
+- Un sí vale solo para lo que nombra la pregunta. Si la fusión y el push ya despliegan, basta una pregunta; cada otro despliegue (`sam deploy`, `npm publish`, tienda) lleva la suya.
+- Sin un sí claro, **detente**: no fusiones, no hagas push ni despliegues. Deja el estado (qué está listo, el sha y qué falta) en un comentario de la tarea (`update_task` con `comment`, sin `statusId`).
+- Única excepción: el CLAUDE.md del proyecto o una convención de Orquestra (`get_coding_context`) dice expresamente que ese despliegue no necesita confirmación. Que describa cómo se despliega no basta.
 
 ## Reglas
 - Todo cambio de `statusId` lleva `comment`.
@@ -29,7 +37,7 @@ Para la disciplina general de despliegue (worktree limpio, verificar antes de pu
 
 ### 1. Leer la tarea
 1. `get_task` con el folio. Anota: `scope` (plataformas), `branch`, commits ligados, `statusId`.
-2. `list_distributions` para saber el repo y el mecanismo de cada plataforma.
+2. `list_distributions` para saber el repo y el mecanismo de cada plataforma, y `get_coding_context` con la tarea para ver sus convenciones.
 3. Di en una línea el plan: "Voy a cerrar <folio>: <plataformas> desde <sha corto>."
 4. Si no hay commit ligado, **detente**: no hay nada que desplegar.
 
@@ -43,10 +51,11 @@ Una plataforma del alcance sin cambio en el commit (por ejemplo iOS y Android ag
 
 ### 3. Antes de cada despliegue
 Por cada plataforma que sí cambió:
-1. Fast-forward a `main`: `git fetch` y `git merge --ff-only`. Si no es posible, **detente** y dilo.
-2. Corre las pruebas del repo (las que diga su CLAUDE.md). Aquí sí va la suite completa: es la excepción explícita, porque durante la construcción solo se corrieron las pruebas de la sección tocada. Si fallan, **detente**.
-3. Si el proyecto pide visto bueno, pregunta antes de seguir y di qué se va a desplegar.
-4. Define el sha exacto. Despliega desde un worktree limpio de ese sha (`git worktree add --detach <dir> <sha>`).
+1. `git fetch` y define el sha exacto. Comprueba que `main` puede avanzar por fast-forward hasta él (`git merge-base --is-ancestor main <sha>`). Si no es posible, **detente** y dilo.
+2. Crea un worktree limpio de ese sha (`git worktree add --detach <dir> <sha>`).
+3. Corre ahí las pruebas del repo (las que diga su CLAUDE.md). Aquí sí va la suite completa: es la excepción explícita, porque durante la construcción solo se corrieron las pruebas de la sección tocada. Si fallan, **detente**.
+4. Pide la confirmación (ver "Confirmación antes de producción").
+5. Fast-forward a `main`: `git merge --ff-only <sha>`. Despliega desde el worktree limpio.
 
 ### 4. Desplegar según el mecanismo
 
@@ -60,7 +69,7 @@ El mecanismo de cada repo sale de su CLAUDE.md o README (sección de despliegue)
 | iOS y Android | Skill `publicar` (plugin `publicar@claude-skills`) o la consola de la tienda | El build aparece en TestFlight o en el track de Play |
 
 Notas por mecanismo:
-1. **SAM.** Usa siempre `--config-file <repo>/samconfig.toml` con ruta absoluta del repo. Si usas `--build-dir` fuera del repo, sin `--config-file` falla con "samconfig.toml no encontrado". Usa el perfil de AWS que indique el repo (en `samconfig.toml` o su CLAUDE.md); el perfil predeterminado puede apuntar a otra cuenta. Pide el visto bueno si el proyecto lo pide.
+1. **SAM.** Usa siempre `--config-file <repo>/samconfig.toml` con ruta absoluta del repo. Si usas `--build-dir` fuera del repo, sin `--config-file` falla con "samconfig.toml no encontrado". Usa el perfil de AWS que indique el repo (en `samconfig.toml` o su CLAUDE.md); el perfil predeterminado puede apuntar a otra cuenta.
 2. **npm.** Confirma solo con lectura: `npm view <paquete>@<versión> version dist.integrity` (pide la versión exacta, no la última). El registro puede tardar: si responde vacío o E404, espera 30 segundos y repite, hasta 5 veces. **No repitas `npm publish` para comprobar**: es una operación de escritura. Si `npm publish` pide un código de dos pasos o el token no tiene permiso de escritura, deja la versión subida, avisa al usuario y espera a que lo corra él.
 3. **Hosting por push.** Antes del push corre lint, tests y build del repo. Para confirmar, pide la página, busca la referencia al JS (`grep -o 'assets/[^"]*\.js' | head`) y busca el commit corto de 7 caracteres en ese JS con `grep -c`. Si aún no aparece, espera y repite unas pocas veces con pausa; no declares éxito sin verlo.
 
