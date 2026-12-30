@@ -1,10 +1,10 @@
 ---
 name: orquestra-seo
 description: "SEO y crecimiento con herramientas gratuitas, registrado en Orquestra (requiere el MCP de Orquestra). Úsala cuando el usuario hable de SEO, Search Console, GA4, favicons, indexación, sitemap, DMARC o SPF de un sitio, o invoque /orquestra-seo. `auditar <dominio o distribución>` verifica en frío (solo lectura) y entrega una tabla; `plan` convierte la tabla en spec y tareas; `consola` guía Search Console, GA4 y DNS con el usuario presente. No la uses para publicidad de pago ni para contenido de redes."
-version: 0.1.1
+version: 0.1.2
 ---
 <!-- agentes: -->
-<!-- tools-mcp: get_project_context, list_distributions, create_note, create_task, search, get_tracking_ids, get_foundations_checklist, measure_pagespeed, get_pagespeed, update_note, report_foundations, list_modules, set_tracking_ids -->
+<!-- tools-mcp: get_project_context, list_distributions, create_note, create_task, search, get_tracking_ids, get_foundations_checklist, measure_pagespeed, get_pagespeed, update_note, report_foundations, list_modules, set_tracking_ids, get_practices, run_practices -->
 
 # orquestra-seo
 
@@ -23,28 +23,19 @@ Anuncios de pago, Meta Ads, contenido y publicación en redes, copy de marketing
 Verificación en frío y **solo lectura**: no edites código, DNS ni consolas.
 
 0. **Contexto.** `get_project_context` una vez. Resuelve la distribución web con `list_distributions` (por nombre o dominio) y toma su dominio. Con `get_tracking_ids` lee los IDs ya guardados. Detecta el stack del repo (SPA, Next.js, estático) para elegir cómo leer las páginas.
-1. **Lista de puntos.** `get_foundations_checklist` hoy cubre readme, analytics, crash_reporting, error_alerting, dependency_scanning y ci_pipeline, **sin ítems de SEO**. Usa entonces la lista de este skill (detalle, porqué y detección en `references/checklist.md`) y dilo **una sola vez**. Si el MCP ya trae ítems de SEO, úsalos como base y completa con los de la referencia que falten.
-2. **Comprueba cada punto** con comandos acotados (`head`, `grep -c`, `curl -sI`, `dig +short`). Marca cada uno `cumple`, `no cumple` o `no verificado`; nunca supongas.
-
-   | Grupo | Qué se comprueba | Cómo |
-   |---|---|---|
-   | Host canónico | Un solo host (por ejemplo www): `canonical`, `og:url`, `twitter:url`, `url` del JSON-LD, `robots.txt` con `Sitemap:` y sitemap apuntan a él; apex → host canónico con 301 | `curl -s <url> \| grep -io '<link rel="canonical"[^>]*'`, `curl -sI http://<apex>` (código y `location`), `curl -s <host>/robots.txt \| head`, `curl -s <host>/sitemap.xml \| head -20` |
-   | Por página | `title`, `description`, `canonical`, `og:*` y `robots` presentes y únicos | grep del HTML renderizado; en SPA, el componente o hook que fija el SEO por ruta (`grep -rn` acotado) |
-   | Páginas privadas con token | URLs con token en la ruta o `?token` llevan `noindex` y `canonical` sin token | grep del hook de SEO y `curl` de una URL de ejemplo |
-   | Sitemap | Generado en build, con `lastmod` real por `git log -1 --format=%cI -- <archivo>`; si el clon de CI es superficial, se conserva el versionado | script de prebuild; `grep -c '<lastmod>'` |
-   | JSON-LD | `Organization` + `WebSite` con `inLanguage`; `SoftwareApplication` con `priceCurrency` si hay app; `Event` solo en páginas indexables | extraer los bloques y `node -e 'JSON.parse(...)'`; validar con Rich Results Test (consola) |
-   | Apps privadas | `noindex` por header `X-Robots-Tag` (y `meta noindex`), y `robots.txt` **sin** `Disallow` sobre esas rutas: si se bloquea el rastreo, el buscador no lee el `noindex` | `curl -sI <app>` y `curl -s <app>/robots.txt` |
-   | Redes sociales | `og:image` absoluta de 1200×630 y `twitter:card` | `curl -s ... \| grep -io 'og:image[^>]*'`; `file`/`sips -g pixelWidth` sobre la imagen |
-   | Favicons | `favicon.svg` de menos de 5 KB, `.ico` con 16/32/48, `apple-touch-icon` 180, `icon-192` e `icon-512` (más maskable), `og-image`, logo para correo, `manifest.webmanifest` | `ls -l` y `file` en el directorio público; `curl -sI` de cada ruta |
-   | DNS | SPF en la raíz, DMARC `p=none` con `rua`, TXT de verificación (Search Console, Meta) | `dig +short TXT <dominio>` y `dig +short TXT _dmarc.<dominio>` |
-   | Correo | Dominio en SES con Easy DKIM y MAIL FROM; si hay Cognito, `EmailSendingAccount: DEVELOPER` y Lambda `CustomMessage` con HTML de marca | `aws sesv2 get-email-identity` (solo lectura, con el perfil del proyecto) y `grep` de la plantilla SAM |
-   | Core Web Vitals | LCP, CLS e INP en móvil | `measure_pagespeed` con la distribución y luego `get_pagespeed` (corre en segundo plano, 10 a 40 s) |
-   | Medición | GA4 instalado y con ID guardado en Orquestra | `get_tracking_ids` y grep de `gtag`/`G-` en el HTML |
-
-   **Next.js:** no hay hook por página; revisa `generateMetadata` con `alternates.canonical` por ruta y `metadataBase` en el layout.
+1. **Base del servidor.** La lista sale del MCP, no de este skill:
+   - `get_foundations_checklist`: toma estas claves, según la `scales` de cada ítem: `seo_canonical_host`, `seo_sitemap_build`, `seo_structured_data`, `seo_private_noindex`, `meta_og_twitter`, `brand_icons`, `dns_email_auth`, `search_console_domain`, `gsc_property`, `ga4_configured`, `consent_mode` y `core_web_vitals`. Los demás ítems no son de SEO.
+   - `get_practices` con cada distribución web: lo que el servidor ya evaluó (redirecciones, robots, sitemap, `noindex`, HTML sin JS, título, h1, canonical, og:image, JSON-LD y Core Web Vitals). Usa su `status`, `detail` y `evidence` tal cual; no lo vuelvas a diagnosticar. Si no trae resultado o hubo un deploy posterior, `run_practices` con la distribución y lee después.
+   - `get_practices` sin distribución: estado actual de fundamentos.
+2. **Comprueba lo que falta.** Lo que las prácticas no miden, con el `detectionHint` de cada clave, más los puntos propios de `references/checklist.md` (ahí están también los comandos). Comandos acotados (`head`, `grep -c`, `curl -sI`, `dig +short`). Marca cada punto `cumple`, `no cumple` o `no verificado`; nunca supongas. Un `unknown` o `manual` del servidor es `no verificado` salvo que tú lo compruebes. En apps privadas manda la regla de la referencia: `noindex` **sin** `Disallow`, aunque el `detectionHint` de `seo_private_noindex` pida `Disallow`.
 3. **Lo que solo se ve en consola** (Search Console: indexadas vs «canonical alternativo», sitemap enviado, URLs privadas indexadas; GA4: flujo, eventos clave, retención, vínculos; Rich Results Test) se marca **`no verificado (consola)`** y lo cubre el modo `consola`.
-4. **Entrega** una tabla: **punto | realidad (cumple / no cumple / no verificado) | evidencia** (`archivo:línea` o el comando usado). Al final, un conteo (`Cumple N · No cumple N · No verificado N`) y los 3 huecos más graves.
-5. **Guarda la tabla en Orquestra.** Busca con `search` (`types: ["note"]`) una nota del día; si existe, `update_note`; si no, `create_note` con título `Auditoría SEO y crecimiento – <host> – AAAA-MM-DD` (fecha local), `relatedTo: {type: "distribution", id}`, `moduleId` si se conoce y la tabla en el cuerpo. Si usaste los ítems del MCP, repórtalos con `report_foundations` (solo las `key` que ese MCP acepte; los demás van únicamente en la nota). No guardes nada si la corrida quedó a medias: dilo.
+4. **Entrega** una tabla: **clave | origen (práctica del servidor / fundamentos / propio) | realidad (cumple / no cumple / no verificado) | evidencia** (`archivo:línea`, el comando usado o la `evidence` del servidor). La clave es la de fundamentos o la de la práctica; un punto propio lleva su nombre, no una clave. Al final, un conteo (`Cumple N · No cumple N · No verificado N`) y los 3 huecos más graves.
+5. **Guarda la tabla en Orquestra.** Busca con `search` (`types: ["note"]`) una nota del día; si existe, `update_note`; si no, `create_note` con título `Auditoría SEO y crecimiento – <host> – AAAA-MM-DD` (fecha local), `relatedTo: {type: "distribution", id}`, `moduleId` si se conoce y la tabla en el cuerpo.
+6. **Reporta a fundamentos** con `report_foundations`, solo las claves del paso 1 (las claves de prácticas y los puntos propios no se aceptan; van en la nota). Es un estado por proyecto, no por distribución: una entrada por clave que resume todas las webs, con evidencia concreta. Si el dominio auditado no es una distribución del proyecto, no reportes.
+   - `fail`: falta alguna parte, comprobada. `pass`: comprobaste **todas** las partes. `na`: no aplica, con el motivo. `no verificado`: no se reporta.
+   - `seo_sitemap_build` y `seo_private_noindex` necesitan tu reporte para quedar en `pass`.
+   - `search_console_domain` y `ga4_configured` no quedan en `pass` sin ver la consola. `core_web_vitals` no queda en `pass` sin datos de usuarios reales.
+   - `gsc_property` solo dice que la propiedad está guardada: el servidor la lee, no la reportes salvo `na`.
 
 ## Modo plan: `/orquestra-seo plan`
 
@@ -67,6 +58,7 @@ Con el usuario presente y Chrome. Cada paso se registra en la tarea de Orquestra
 3. Enviar el sitemap del **host canónico**.
 4. Inspección de URL → **Solicitar indexación** de las páginas clave.
 5. Vincular Search Console con GA4.
+6. Guardar la propiedad con `set_tracking_ids` (`gsc_property`) y reportar `search_console_domain` con lo visto.
 
 **GA4**
 1. Crear la propiedad y un flujo web con la URL del sitio y la **medición mejorada** activa.
@@ -95,7 +87,7 @@ Con el usuario presente y Chrome. Cada paso se registra en la tarea de Orquestra
 Si Chrome pide algo de la lista de la izquierda, **detente y pídeselo**; no lo hagas por él.
 
 ## Si el MCP es viejo
-- **Sin ítems de SEO en `get_foundations_checklist`** (lo normal hoy): usa la lista de este skill y dilo una vez.
+- **Faltan claves de SEO en `get_foundations_checklist`, o falta `get_practices` / `run_practices`:** pide actualizar el MCP (instrucciones en https://orquestra.me/mcp) y dilo una vez. Mientras, comprueba con `references/checklist.md`, guarda todo en la nota y reporta solo las claves que ese MCP acepte.
 - **Sin `measure_pagespeed` o `get_pagespeed`:** salta Core Web Vitals, márcalo `no verificado` y dilo.
 - **Sin `set_tracking_ids` o `get_tracking_ids`:** deja los IDs en la nota de la auditoría y avisa que se actualice el MCP (instrucciones en https://orquestra.me/mcp). Nunca te detengas por eso.
 - **Sin `specDocId` en `create_task`:** enlaza la spec solo con `relatedTo`.
