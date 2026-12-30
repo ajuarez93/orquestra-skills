@@ -86,7 +86,8 @@ function puntoAgentes() {
     if (f.name !== a) errores.push(`${ruta}: name "${f.name ?? ''}" distinto del archivo`)
     if (!f.description) errores.push(`${ruta}: falta description`)
     if (!f.model) errores.push(`${ruta}: falta model`)
-    if (!f.tools && !f.disallowedTools) errores.push(`${ruta}: falta tools o disallowedTools`)
+    // Lista cerrada: con solo `disallowedTools` el agente hereda Bash y las tools de escritura del MCP.
+    if (!f.tools) errores.push(`${ruta}: falta tools`)
   }
   fallarSi(errores)
 }
