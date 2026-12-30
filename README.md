@@ -85,11 +85,11 @@ node evals/validar.mjs [--raiz <ruta del plugin>] [--mcp <ruta de server.mjs>]
 node --test evals/   # pruebas del validador y del arnés, sin red ni modelo
 ```
 
-Imprime `pasa`, `falla` u `omitido` por punto. Sale con código distinto de cero solo si algo falla; `omitido` significa que no se pudo revisar (para publicar, ninguno debe quedar así).
+Imprime `pasa`, `falla` u `omitido` en los puntos 1 a 12, y `pasa`, `aviso` u `omitido` en el 13. Sale con código distinto de cero solo si algo falla; `omitido` significa que no se pudo revisar (para publicar, ninguno debe quedar así).
 
 | # | Qué revisa |
 |---|---|
-| 1 | Frontmatter de cada `SKILL.md`: `name` igual a la carpeta, `description` de 1 a 1024 caracteres y `version` semver. |
+| 1 | Frontmatter de cada `SKILL.md`: `name` igual a la carpeta, `description` presente y `version` semver. |
 | 2 | Frontmatter de cada agente: `name` igual al archivo, `description`, `model` y `tools` (lista cerrada; `disallowedTools` solo no basta). |
 | 3 | Cada ruta `references/...` citada en una skill existe en su carpeta. |
 | 4 | Los agentes declarados existen y los citados están declarados. |
@@ -97,6 +97,13 @@ Imprime `pasa`, `falla` u `omitido` por punto. Sale con código distinto de cero
 | 6 | `plugin.json` es válido y, si `skills/` o `agents/` difieren de `origin/main`, su `version` es mayor. Se omite sin remoto. |
 | 7 | Las tools del MCP declaradas o usadas por los agentes existen, y las citadas están declaradas. El MCP se busca en la carpeta `orquestra-mcp` vecina a la carpeta principal del repo (o en `--mcp`); sin él, se omite. |
 | 8 | `claude plugin validate` termina sin errores (los avisos no cuentan). |
+| 9 | Cada `SKILL.md` no pasa de 18.000 caracteres. |
+| 10 | Cada `description` de skill no pasa de 1024 caracteres y todas suman 7000 como máximo. |
+| 11 | Las tools que cita el cuerpo de un agente están en su `tools`, y las citadas en `references/` están en el `tools-mcp` de su skill. No cuenta una tool negada («no uses …»). Sin el MCP se omite. |
+| 12 | En los bloques de código de skills y agentes, toda tubería a `tail` o `head` lleva antes `set -o pipefail`. |
+| 13 | Aviso, no bloquea: skills y agentes sin escenario en `evals/escenarios/`. |
+
+Los topes de los puntos 9 y 10 están en la constante `TOPES` de `evals/validar.mjs`.
 
 Cada `SKILL.md` declara, después del frontmatter, los agentes y las tools del MCP que usa. Si no usa ninguno, la línea queda vacía:
 
