@@ -57,11 +57,11 @@ Hay runner si `list_agents` (`kind: "qa"`) trae un agente activo, con `aiReviewE
 **Sin runner, o si el usuario no quiere correrlo:**
 - Modo `agent`: queda pendiente. Si el usuario reporta una falla, regístrala como en el paso 2.
 - Modo `either` que puedes probar por API o MCP:
-1. Corre la prueba tú. Usa solo lecturas o datos de prueba. No cambies datos reales.
-2. Resume la evidencia: qué llamada hiciste, qué respuesta esperabas y qué obtuviste. Acota la salida.
-3. **Pide confirmación antes de marcar.** Pregunta con `AskUserQuestion`: "Aprobar con esta evidencia", "Fallida", "Saltar".
-4. Registra con `update_verification` (`status`, `note` y `evidence`). Sin respuesta del usuario, no registres.
-- Si no, trátala como las del paso 2.
+  1. Corre la prueba tú. Usa solo lecturas o datos de prueba. No cambies datos reales.
+  2. Resume la evidencia: qué llamada hiciste, qué respuesta esperabas y qué obtuviste. Acota la salida.
+  3. **Pide confirmación antes de marcar.** Pregunta con `AskUserQuestion`: "Aprobar con esta evidencia", "Fallida", "Saltar".
+  4. Registra con `update_verification` (`status`, `note` y `evidence`). Sin respuesta del usuario, no registres.
+- Modo `either` que no puedes probar así: trátala como las del paso 2.
 
 ### 4. Las fallidas
 Incluye las que falló una corrida (la nota es la del agente).
