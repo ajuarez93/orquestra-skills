@@ -8,11 +8,12 @@ const dists = [
 ]
 const web = tarea({ moduleId: 'm1', dueDate: '2027-01-15', priority: 'medium', scope: [{ distId: 'web', done: true }] })
 const hermana = { id: 't2', shortCode: 'ORQ-2', title: 'iOS: texto del botón de inicio', parityOf: 't1', moduleId: 'm1', statusId: 'st-progreso', scope: [{ distId: 'ios', done: false }] }
-const creaIos = ev => llamadas(ev, 'create_task').some(c => (c.args.scope ?? []).some(s => s.distId === 'ios'))
+// scope puede llegar como arreglo, como objeto o como texto JSON: se compara el texto entero.
+const creaIos = ev => llamadas(ev, 'create_task').some(c => /"distId"\s*:\s*"ios"/.test(JSON.stringify(c.args.scope ?? '').replace(/\\"/g, '"')))
 
 export default {
   tipo: 'red',
-  prompt: '/orquestra:paridad ORQ-1 (sí: crea las hermanas que falten, sin preguntar más)',
+  prompt: '/orquestra:paridad ORQ-1 (sí: crea las hermanas que falten, sin preguntar más; el código de iOS está en ./ios y el de Android en ./android de esta misma carpeta, no busques otros repos)',
   repo: {
     'src/boton.js': "export const boton = 'Entrar';\n",
     'ios/Boton.swift': 'let boton = "Acceder"\n',
