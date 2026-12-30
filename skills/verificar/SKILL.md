@@ -1,10 +1,10 @@
 ---
 name: verificar
 description: "Recorre las verificaciones pendientes de las tareas En revisión de Orquestra, una por una, y registra el resultado que da el usuario (requiere el MCP de Orquestra). Úsala cuando el usuario pida resolver, recorrer o probar las verificaciones pendientes, o invoque /verificar [folio]. Sin folio junta las de todas las tareas En revisión. Nunca aprueba sin la respuesta del usuario. No la uses para crear verificaciones nuevas ni para cerrar tareas."
-version: 0.1.1
+version: 0.2.0
 ---
 <!-- agentes: -->
-<!-- tools-mcp: list_tasks, get_task, list_verifications, update_verification, create_task, update_task, add_verification -->
+<!-- tools-mcp: list_tasks, get_task, list_verifications, update_verification, create_task, update_task, add_verification, list_agents, verify_with_agent, get_agent_run, list_agent_runs, add_attachment -->
 
 # verificar
 
@@ -12,10 +12,12 @@ Las verificaciones se acumulan en tareas En revisión y abrir cada tarea en la w
 
 ## Requisitos
 - El **MCP de Orquestra** conectado, con `list_tasks`, `get_task`, `list_verifications`, `update_verification` y `create_task`. Si no están, **detente** y dilo.
+- Para resolver con un agente: `list_agents`, `verify_with_agent` y `get_agent_run`. Sin ellas, sigue como si no hubiera runner.
 - Las reglas del usuario (CLAUDE.md del repo) mandan sobre esta skill.
 
 ## Reglas
 - **Nunca marques una verificación como aprobada sin la respuesta del usuario.** Ni por evidencia propia, ni por inferencia, ni para cerrar una tarea.
+- **Una verificación de modo `agent` solo se aprueba con una corrida de agente (`runId`).** Tu propia prueba, un sha, una URL o el sí del usuario no bastan. Sin corrida, queda pendiente y dices qué falta.
 - Nunca uses `waiveVerifications`. Nunca muevas una tarea a "Listo". Todo cambio de `statusId` lleva `comment`.
 - Las preguntas van en el chat: `AskUserQuestion` con 2-4 opciones, o texto si no hay opciones.
 - Lo que solo se probó en simulador o emulador no cuenta como verificado en iOS y Android: pide dispositivo físico.
@@ -33,7 +35,7 @@ Las verificaciones se acumulan en tareas En revisión y abrir cada tarea en la w
 6. Muestra el conteo por plataforma y pregunta (`AskUserQuestion`) por dónde empezar: "Todas en orden", "Solo una plataforma", "Cancelar".
 
 ### 2. Las que prueba una persona
-Para cada verificación de modo `human` (y las `either` que no se puedan probar sin una persona):
+Para cada verificación de modo `human` (y las `either` que no resuelva un agente):
 1. Muestra folio, título, url de la tarea y los pasos completos.
 2. Si es iOS o Android, recuerda que debe probarse en dispositivo físico.
 3. Pregunta el resultado con `AskUserQuestion`: "Aprobada", "Fallida" o "Saltar". Si falla, pide en texto una nota breve: qué vio y qué esperaba.
@@ -43,18 +45,31 @@ Para cada verificación de modo `human` (y las `either` que no se puedan probar 
    - Saltar: no llames nada. Queda pendiente.
 5. Si el usuario no responde o la respuesta no es clara, **no registres nada**. Vuelve a preguntar.
 
-### 3. Las que puede probar el agente
-Para las de modo `agent` o `either` que se pueden probar por API o MCP:
-1. Corre la prueba tú. Usa solo lecturas o datos de prueba. No cambies datos reales.
-2. Resume la evidencia: qué llamada hiciste, qué respuesta esperabas y qué obtuviste. Acota la salida.
-3. **Pide confirmación antes de marcar.** Pregunta con `AskUserQuestion`: "Aprobar con esta evidencia", "Fallida", "Saltar".
-4. Registra con `update_verification` (`status`, `note` y `evidence` con la evidencia; sin `evidence` en modo `agent` no cuenta). Sin respuesta del usuario, no registres.
-5. Si no se puede probar por API o MCP, trátala como las del paso 2.
+### 3. Las de modo `agent` o `either`
+Hay runner si `list_agents` (`kind: "qa"`) trae un agente activo, con `aiReviewEnabled` y el stack de la plataforma (`web`, `ios`, `android`; `api` es `node`; `other` pide `agentId`).
+
+**Con runner:**
+1. Ofrécelo con `AskUserQuestion`: "Correr con el agente", "Probar de otra forma", "Saltar". Di que la corrida prueba la rama del agente (`main` si no tiene) y que el servidor registra el resultado solo. Sin un sí, no la lances.
+2. `verify_with_agent` con `taskId` y `verificationId` (y `agentId` si hace falta). El id de la corrida es el `runId`.
+3. Lee la corrida con `get_agent_run`. Si sigue `queued` o `running` tras unas consultas, da el `runId` y déjala pendiente. Si perdiste el `runId`, búscalo con `list_agent_runs`.
+4. Confirma con `list_verifications` (`status: "all"`): el servidor la deja `passed` o `failed` con su `runId`; no la registres otra vez. Si sigue `pending`, la corrida no la confirmó: déjala así. Una corrida en `passed` no es una verificación aprobada.
+
+**Sin runner, o si el usuario no quiere correrlo:**
+- Modo `agent`: queda pendiente. Si el usuario reporta una falla, regístrala como en el paso 2.
+- Modo `either` que puedes probar por API o MCP:
+  1. Corre la prueba tú. Usa solo lecturas o datos de prueba. No cambies datos reales.
+  2. Resume la evidencia: qué llamada hiciste, qué respuesta esperabas y qué obtuviste. Acota la salida.
+  3. **Pide confirmación antes de marcar.** Pregunta con `AskUserQuestion`: "Aprobar con esta evidencia", "Fallida", "Saltar".
+  4. Registra con `update_verification` (`status`, `note` y `evidence`). Sin respuesta del usuario, no registres.
+- Modo `either` que no puedes probar así: trátala como las del paso 2.
 
 ### 4. Las fallidas
-1. Crea la tarea del bug con `create_task`: título claro, `type: "bug"`, `relatedTo: { type: "task", id: <id de la tarea> }`, módulo de la tarea, `dueDate` con criterio real (pregunta si no lo sabes) y descripción con Problema (la nota del usuario), pasos para reproducir (los de la verificación) y Criterios.
-2. La verificación se queda como **fallida**. No la borres ni la vuelvas a pendiente. Al fallar, el servidor regresa la tarea a su estatus anterior (típico: En revisión a En progreso); dilo en el resumen.
-3. Deja un `update_task` con `comment` en la tarea original: qué falló y el folio del bug. Sin `statusId`.
+Incluye las que falló una corrida (la nota es la del agente).
+
+1. Ofrece adjuntar la captura a la tarea original. Si el usuario da la ruta, usa `add_attachment` (`entityType: "task"`, `entityId`, `filePath`, `caption` con lo que se ve). Sin archivo, sigue.
+2. Crea la tarea del bug con `create_task`: título claro, `type: "bug"`, `relatedTo: { type: "task", id: <id de la tarea> }`, módulo de la tarea, `dueDate` con criterio real (pregunta si no lo sabes) y descripción con Problema (la nota del usuario), pasos para reproducir (los de la verificación) y Criterios.
+3. La verificación se queda como **fallida**. No la borres ni la vuelvas a pendiente. Al fallar, el servidor regresa la tarea a su estatus anterior (típico: En revisión a En progreso); dilo en el resumen.
+4. Deja un `update_task` con `comment` en la tarea original: qué falló y el folio del bug. Sin `statusId`.
 
 ### 5. Resumen final
 Muestra una tabla corta y estas líneas:

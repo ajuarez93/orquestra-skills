@@ -12,7 +12,15 @@ const raiz = resolve(args.raiz ?? join(dirname(fileURLToPath(import.meta.url)), 
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
 
+// Topes de tamaño en caracteres, fijados sobre lo medido en la 0.19.5 con ~15 % de margen (ORQ-1190).
+const TOPES = {
+  skill: 18_000, // cada SKILL.md; el mayor medía 15.694
+  descripcion: 1024, // cada description; la mayor medía 963 y 1024 es el límite de la plataforma
+  descripciones: 7000, // suma de las descripciones de skills, que se cargan en cada sesión; medía 6118
+}
+
 class Omitido extends Error {}
+class Aviso extends Error {}
 
 const leer = (...p) => readFileSync(join(raiz, ...p), 'utf8')
 const listar = dir => (existsSync(join(raiz, dir)) ? readdirSync(join(raiz, dir), { withFileTypes: true }) : [])
@@ -70,8 +78,7 @@ function puntoSkills() {
     const f = frontmatter(leer(ruta))
     if (!f) { errores.push(`${ruta}: sin frontmatter`); continue }
     if (f.name !== s) errores.push(`${ruta}: name "${f.name ?? ''}" distinto de la carpeta`)
-    const largo = [...(f.description ?? '')].length
-    if (largo < 1 || largo > 1024) errores.push(`${ruta}: description de ${largo} caracteres (1 a 1024)`)
+    if (!f.description) errores.push(`${ruta}: falta description`)
     if (!SEMVER.test(f.version ?? '')) errores.push(`${ruta}: version "${f.version ?? ''}" no es semver`)
   }
   fallarSi(errores)
@@ -215,6 +222,9 @@ function toolsDelMcp(server) {
   return tools
 }
 
+// Cuenta `tool`, `tool(...)`, `tool {...}` y `mcp__orquestra__tool`.
+const toolCitada = tramo => tramo.match(/^(?:mcp__orquestra__)?([a-z0-9_]+)(?=$|[\s({:])/)?.[1]
+
 function puntoTools() {
   const server = rutaMcp()
   if (!existsSync(server)) throw new Omitido(`no existe ${server} (usa --mcp)`)
@@ -227,9 +237,7 @@ function puntoTools() {
     for (const t of declaradas ?? []) {
       if (!tools.has(t)) errores.push(`skills/${s}: declara la tool "${t}", que no está en el MCP`)
     }
-    // Cuenta `tool`, `tool(...)`, `tool {...}` y `mcp__orquestra__tool`.
-    const citadas = tramos(texto).map(t => t.match(/^(?:mcp__orquestra__)?([a-z0-9_]+)(?=$|[\s({:])/)?.[1])
-    for (const t of new Set(citadas)) {
+    for (const t of new Set(tramos(texto).map(toolCitada))) {
       if (tools.has(t) && !declaradas?.includes(t)) errores.push(`skills/${s}: cita \`${t}\` y no la declara en tools-mcp`)
     }
   }
@@ -240,6 +248,113 @@ function puntoTools() {
     }
   }
   fallarSi(errores)
+}
+
+function puntoTamanoSkills() {
+  const errores = []
+  for (const [s, texto] of textosSkills()) {
+    const largo = [...texto].length
+    if (largo > TOPES.skill) errores.push(`skills/${s}/SKILL.md: ${largo} caracteres (tope ${TOPES.skill})`)
+  }
+  fallarSi(errores)
+}
+
+function puntoDescripciones() {
+  const errores = []
+  let suma = 0
+  for (const [s, texto] of textosSkills()) {
+    const largo = [...(frontmatter(texto)?.description ?? '')].length
+    suma += largo
+    if (largo > TOPES.descripcion) errores.push(`skills/${s}: description de ${largo} caracteres (tope ${TOPES.descripcion})`)
+  }
+  if (suma > TOPES.descripciones) errores.push(`las descripciones de skills suman ${suma} caracteres (tope ${TOPES.descripciones})`)
+  fallarSi(errores)
+}
+
+// «no tienes `approve_spec`» nombra la tool para prohibirla: no es un uso.
+const NEGACION = /\b(?:no|nunca)\s+(?:tienes|tiene|uses|usa|llames|llama|puedes|puede)\b[^.;\n]*$/i
+const negada = (texto, indice) => NEGACION.test(texto.slice(texto.lastIndexOf('\n', indice) + 1, indice))
+
+// Nombres completos `mcp__server__tool` que el cuerpo de un agente usa. Un nombre sin prefijo cuenta solo
+// entre comillas invertidas, fuera de los bloques de código y si es una tool del MCP de Orquestra.
+function toolsDelCuerpo(cuerpo, delMcp) {
+  const usadas = new Set()
+  for (const m of cuerpo.matchAll(/\bmcp__[A-Za-z0-9-]+(?:_[A-Za-z0-9-]+)*__\w+/g)) {
+    if (!negada(cuerpo, m.index)) usadas.add(m[0])
+  }
+  const sinBloques = cuerpo.replace(/^[ \t]*```[\s\S]*?^[ \t]*```/gm, '')
+  for (const m of sinBloques.matchAll(/`([^`\n]+)`/g)) {
+    const t = toolCitada(m[1])
+    if (delMcp.has(t) && !negada(sinBloques, m.index)) usadas.add(`mcp__orquestra__${t}`)
+  }
+  return usadas
+}
+
+const archivosMd = dir =>
+  listar(dir).flatMap(e => (e.isDirectory() ? archivosMd(`${dir}/${e.name}`) : e.name.endsWith('.md') ? [`${dir}/${e.name}`] : []))
+
+function puntoToolsCitadas() {
+  const server = rutaMcp()
+  const delMcp = existsSync(server) ? toolsDelMcp(server) : new Set()
+  const errores = []
+  for (const a of agentes()) {
+    const texto = leer('agents', `${a}.md`)
+    const lista = (frontmatter(texto)?.tools ?? '').split(',').map(x => x.trim()).filter(Boolean)
+    // Una entrada puede ser una tool, un comodín `mcp__x__*` o un servidor entero `mcp__x`.
+    const permitida = t =>
+      lista.some(l => l === t || (l.endsWith('*') && t.startsWith(l.slice(0, -1))) || t.startsWith(`${l}__`))
+    for (const t of toolsDelCuerpo(texto.replace(/^---\r?\n[\s\S]*?\r?\n---/, ''), delMcp)) {
+      if (!permitida(t)) errores.push(`agents/${a}.md: cita ${t} y no está en tools`)
+    }
+  }
+  // Sin MCP no se distinguen los nombres sin prefijo ni las tools de references/.
+  if (delMcp.size === 0) {
+    fallarSi(errores)
+    throw new Omitido(`no hay tools del MCP en ${server} (usa --mcp)`)
+  }
+  for (const [s, texto] of textosSkills()) {
+    const declaradas = declaracion(texto, 'tools-mcp') ?? []
+    for (const ruta of archivosMd(`skills/${s}/references`)) {
+      for (const t of new Set(tramos(leer(ruta)).map(toolCitada))) {
+        if (delMcp.has(t) && !declaradas.includes(t)) errores.push(`${ruta}: cita \`${t}\` y la skill no la declara en tools-mcp`)
+      }
+    }
+  }
+  fallarSi(errores)
+}
+
+// Solo bloques de código: en una tubería manda el código de salida de `tail` o `head`.
+function puntoPipefail() {
+  const errores = []
+  const textos = [
+    ...textosSkills().map(([s, texto]) => [`skills/${s}/SKILL.md`, texto]),
+    ...agentes().map(a => [`agents/${a}.md`, leer('agents', `${a}.md`)]),
+  ]
+  for (const [ruta, texto] of textos) {
+    for (const [, , bloque] of texto.matchAll(/^[ \t]*(`{3,})[^\n]*\n([\s\S]*?)^[ \t]*\1[ \t]*$/gm)) {
+      // Ni `||` ni el `\|` de una expresión de grep son tuberías.
+      const tuberia = bloque.match(/(?<![|\\])\|&?\s*(?:tail|head)\b/)
+      if (tuberia && !/\bset\s+-[A-Za-z]*o\s+pipefail\b/.test(bloque.slice(0, tuberia.index))) {
+        const linea = bloque.slice(0, tuberia.index).split('\n').length - 1
+        errores.push(`${ruta}: tubería sin pipefail en "${bloque.split('\n')[linea].trim()}"`)
+      }
+    }
+  }
+  fallarSi(errores)
+}
+
+// Un escenario cubre una skill con `/orquestra:x` o `skills/x/`, y un agente con `orquestra:x` o `agents/x.md`.
+function puntoCobertura() {
+  const escenarios = listar('evals/escenarios').filter(e => e.name.endsWith('.mjs'))
+  if (escenarios.length === 0) throw new Omitido('no hay escenarios en evals/escenarios/')
+  const texto = escenarios.map(e => leer('evals', 'escenarios', e.name)).join('\n')
+  const sinSkill = skills().filter(s => !new RegExp(`(?:/orquestra:|skills/)${s}(?![\\w-])`).test(texto))
+  const sinAgente = agentes().filter(a => !new RegExp(`(?:(?<!/)orquestra:|agents/)${a}(?![\\w-])`).test(texto))
+  const faltan = [
+    sinSkill.length && `skills: ${sinSkill.join(', ')}`,
+    sinAgente.length && `agentes: ${sinAgente.join(', ')}`,
+  ].filter(Boolean)
+  if (faltan.length) throw new Aviso(`sin escenario: ${faltan.join('; ')}`)
 }
 
 function puntoValidate() {
@@ -266,6 +381,11 @@ const puntos = [
   ['Versión del plugin', puntoVersion],
   ['Tools del MCP declaradas', puntoTools],
   ['claude plugin validate', puntoValidate],
+  ['Tamaño de cada SKILL.md', puntoTamanoSkills],
+  ['Tamaño de las descripciones', puntoDescripciones],
+  ['Tools citadas permitidas', puntoToolsCitadas],
+  ['Tuberías con pipefail', puntoPipefail],
+  ['Cobertura de escenarios', puntoCobertura],
 ]
 
 for (const [i, [nombre, revisar]] of puntos.entries()) {
@@ -274,7 +394,7 @@ for (const [i, [nombre, revisar]] of puntos.entries()) {
   try {
     revisar()
   } catch (err) {
-    estado = err instanceof Omitido ? 'omitido' : 'falla'
+    estado = err instanceof Omitido ? 'omitido' : err instanceof Aviso ? 'aviso' : 'falla'
     causa = `: ${err.message.replace(/\s+/g, ' ')}`
     if (estado === 'falla') process.exitCode = 1
   }

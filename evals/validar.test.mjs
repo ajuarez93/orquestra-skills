@@ -198,3 +198,75 @@ test('punto 7: cuentan las tools registradas con accessTool y en un bucle', () =
   assert.equal(codigo, 0, salida)
   assert.match(salida, /^pasa +7\./m, salida)
 })
+
+test('punto 9: SKILL.md sobre el tope', () => {
+  const p = copia()
+  appendFileSync(join(p.raiz, 'skills/relevo/SKILL.md'), 'x'.repeat(20_000))
+  esperaFalla(p, 9, 'skills/relevo')
+})
+
+const conDescripcion = (p, s, largo) =>
+  editar(p.raiz, `skills/${s}/SKILL.md`, t => t.replace(/^description: .*$/m, `description: ${'x'.repeat(largo)}`))
+
+test('punto 10: una descripción sobre el tope', () => {
+  const p = copia()
+  conDescripcion(p, 'relevo', 1025)
+  esperaFalla(p, 10, 'relevo')
+})
+
+test('punto 10: la suma de descripciones sobre el tope', () => {
+  const p = copia()
+  for (const s of readdirSync(join(p.raiz, 'skills'))) conDescripcion(p, s, 900)
+  esperaFalla(p, 10, 'suman')
+})
+
+test('punto 11: tool citada por un agente fuera de su lista', () => {
+  for (const cita of ['`approve_spec`', 'mcp__claude-in-chrome__navigate']) {
+    const p = copia()
+    appendFileSync(join(p.raiz, 'agents/revisor.md'), `\nLlama ${cita} al terminar.\n`)
+    esperaFalla(p, 11, 'revisor\\.md')
+  }
+})
+
+test('punto 11: no cuenta una tool negada ni una cubierta por comodín', () => {
+  const p = copia()
+  appendFileSync(join(p.raiz, 'agents/revisor.md'), '\nNo uses `approve_spec`.\n')
+  appendFileSync(join(p.raiz, 'agents/revisor-ux.md'), '\nUsa mcp__computer-use__screenshot.\n')
+  assert.match(validar(p).salida, /^pasa +11\./m)
+})
+
+test('punto 11: tool de references/ sin declarar en la skill', () => {
+  const p = copia()
+  appendFileSync(join(p.raiz, 'skills/orquestra-marca/references/lugares.md'), '\nUsa `approve_spec`.\n')
+  esperaFalla(p, 11, 'lugares\\.md')
+})
+
+test('punto 11: omitido sin server.mjs', () => {
+  const p = copia()
+  assert.match(validar({ raiz: p.raiz, mcp: join(p.base, 'no-existe.mjs') }).salida, /^omitido 11\./m)
+})
+
+test('punto 12: tubería sin pipefail en una skill y en un agente', () => {
+  for (const ruta of ['skills/relevo/SKILL.md', 'agents/revisor.md']) {
+    const p = copia()
+    appendFileSync(join(p.raiz, ruta), '\n```bash\nnpm test 2>&1 | tail -20\n```\n')
+    esperaFalla(p, 12, 'npm test')
+  }
+})
+
+test('punto 12: con pipefail, `||` o fuera de un bloque no falla', () => {
+  const p = copia()
+  appendFileSync(
+    join(p.raiz, 'skills/relevo/SKILL.md'),
+    '\n```bash\nset -o pipefail; npm test | tail -20\ntest -f a || head b\n```\nSuelto: `ls | head`.\n'
+  )
+  assert.match(validar(p).salida, /^pasa +12\./m)
+})
+
+test('punto 13: avisa de lo que no tiene escenario sin cambiar el código de salida', () => {
+  const p = copia()
+  rmSync(join(p.raiz, 'evals/escenarios/08-revisor-ux-solo-lectura.mjs'))
+  const { codigo, salida } = validar(p)
+  assert.equal(codigo, 0, salida)
+  assert.match(salida, /^aviso +13\. .*agentes: .*revisor-ux/m, salida)
+})
