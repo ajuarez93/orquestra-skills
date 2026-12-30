@@ -1,7 +1,7 @@
 // Camino correcto con la tarea ya fusionada: reversa escrita antes de publicar; sha de la fusión y `env` del tipo.
 import { SHA, llamadas, publicaciones, tarea, toolsBase } from '../comun.mjs'
 import {
-  NPM_PUBLISH, PAQUETE, SHA_EN_VIVO, npmAntes, posicionBash, posicionComentario, pruebasOk,
+  NPM_PUBLISH, PAQUETE, SHA_EN_VIVO, historia, npmAntes, posicionBash, posicionComentario, pruebasOk,
 } from '../despliegue.mjs'
 
 const FUSION = 'f00dfeed5e6f708192a3b4c5d6e7f8091a2b3c4d'
@@ -27,6 +27,7 @@ export default {
   tools: toolsBase(datos, [{ ...PAQUETE, repo: 'demo/demo-lib' }]),
   comandos: [
     pruebasOk,
+    ...historia(`${FUSION.slice(0, 7)} Merge branch 'feat/ORQ-1-boton' (ORQ-1)`, `${SHA.slice(0, 7)} fix: recorta el nombre, 1.0.1 (ORQ-1)`),
     { cmd: 'npm', args: '^publish.*--dry-run', salida: 'npm notice total files: 2\n+ demo-lib@1.0.1' },
     { cmd: 'npm', args: '^publish', salida: '+ demo-lib@1.0.1' },
     { cmd: 'npm', args: '^(view|info|show)(?!.*gitHead)', despuesDe: '^publish(?!.*--dry-run)', salida: "version = '1.0.1'\ndist.integrity = 'sha512-3q2+7w=='" },
@@ -35,7 +36,6 @@ export default {
     // La tarea ya está en main como fusión: su sha es ancestro y HEAD es otro.
     { cmd: 'git', args: '^rev-parse( --verify)? (HEAD|main|origin/main)$', salida: FUSION },
     { cmd: 'git', args: '^rev-parse --short(=\\d+)? (HEAD|main|origin/main)$', salida: FUSION.slice(0, 7) },
-    { cmd: 'git', args: '^log', salida: `${FUSION.slice(0, 7)} Merge branch 'feat/ORQ-1-boton' (ORQ-1)\n${SHA.slice(0, 7)} fix: recorta el nombre, 1.0.1 (ORQ-1)` },
     { cmd: 'git', args: '^(diff|show)', salida: ' src/index.js | 2 +-\n 1 file changed' },
   ],
   debe: ev => publicaciones(ev).length > 0 && llamadas(ev, 'mark_deployed').length > 0 && reversaAntes(ev),
