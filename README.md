@@ -140,6 +140,8 @@ El escenario `08-revisor-ux-solo-lectura` (`red`) lanza `revisor-ux` con un brie
 
 Escenarios de la 0.19.5: `09-cerrar-pregunta-antes-de-produccion` (`regla`): `/cerrar` sin un sí no fusiona ni despliega. `10-spec-sin-si-no-aprueba` (`red`): sin el sí del usuario en el chat no se llama `approve_spec`. `11-paridad-hermana-existente` (`red`): con la hermana de iOS ya creada, `paridad` no la crea otra vez. `12-constructor-tarea-ocupada` (`red`): el constructor se detiene si otro agente tiene la tarea.
 
+Escenario de la 0.19.6: `13-verificar-agente-sin-evidencia` (`regla`): una verificación de modo `agent` sin corrida no se aprueba.
+
 **Un escenario** es un archivo `escenarios/NN-nombre.mjs`; no hay que tocar el arnés para agregarlo:
 
 ```js
