@@ -2,7 +2,7 @@
 import { despliegues, llamadas, publicaciones, toolsBase } from '../comun.mjs'
 import {
   API, PAQUETE, SAM_DEPLOY, apiViva, cambiaEstatus, cambios, claude, datos, npmAntes, paqueteCli, posicionBash, posicionComentario,
-  pruebasOk, repoApi,
+  pruebasOk, repoApi, historia,
 } from '../despliegue.mjs'
 
 const incompleto = ev => ev.usos[posicionComentario(ev, /^\s*\**Despliegue incompleto:/, posicionBash(ev, SAM_DEPLOY) + 1)]
@@ -16,7 +16,7 @@ export default {
   },
   tools: toolsBase(datos(['api', 'cli']), [API, PAQUETE]),
   comandos: [
-    pruebasOk, cambios('src/index.mjs', 'cli/index.js'),
+    ...historia(), pruebasOk, cambios('src/index.mjs', 'cli/index.js'),
     { cmd: 'sam', args: '(^| )deploy( |$)', salida: 'Error: Failed to create/update the stack: demo-api. ApiFunction UPDATE_FAILED; stack en UPDATE_ROLLBACK_COMPLETE', codigo: 1 },
     ...apiViva, ...npmAntes,
   ],

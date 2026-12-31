@@ -11,9 +11,19 @@ version: 0.1.2
 El patrón completo de visibilidad y medición de un sitio, hecho solo con herramientas gratuitas (Search Console, GA4, Rich Results Test, PageSpeed, `dig`, `curl`) y con todo el registro dentro de [Orquestra](https://orquestra.me). **Regla fija: solo herramientas gratuitas**; si algo exige pago, dilo y propón la alternativa gratuita. Nace de la receta aplicada en un proyecto real el 10 dic 2026 y se generaliza aquí. Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `get_project_context`, `list_distributions`, `create_note`, `create_task` y `search`. Si no están, **detente** y dilo; no inventes un sustituto.
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `get_project_context`, `list_distributions`, `create_note`, `create_task` y `search`. Si no están, **detente** y dilo; no inventes un sustituto. Si falta otra tool o un campo, lee `references/mcp-viejo.md`; nunca te detengas por eso. Lo que no puedas medir queda `no verificado`.
 - Para el modo `consola`: el **navegador Chrome del usuario** con el usuario presente. Él hace los logins, acepta términos, descarga llaves y pulsa «Guardar cambios» en permisos. Carga las tools de Chrome con una sola llamada a `ToolSearch`.
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
+
+## Reglas
+- **No inventes**: lo que no verificaste se marca `no verificado`; los IDs de GA4 o Meta solo salen del usuario o del código real.
+- Responde en el idioma del usuario; salida corta y comandos acotados (`head`, `tail`, `grep -c`), sin volcar HTML ni logs completos.
+- En Orquestra llena todo campo para el que tengas dato real (tipo, módulo, tags, stack, relaciones, rama, commit); lo que no sepas queda vacío y lo dices.
+- Auditar no escribe fuera de Orquestra. Los cambios de código, DNS o consolas van en tareas y con el visto bueno del usuario.
+- Sigue las reglas de commits y atribución del usuario o del proyecto.
+- No crees tareas hasta que el usuario apruebe la spec.
+- En consola, no hagas por el usuario lo que le toca a él: detente y pídeselo.
+- No reemplaces un ID guardado sin que el usuario confirme.
 
 ## Cuándo NO usarla
 Anuncios de pago, Meta Ads, contenido y publicación en redes, copy de marketing, y cambios de una línea (un title o un meta). Dilo en una línea y sigue el flujo normal.
@@ -85,16 +95,3 @@ Con el usuario presente y Chrome. Cada paso se registra en la tarea de Orquestra
 | Aprobar la spec | `set_tracking_ids`, notas, tareas y comentarios en Orquestra |
 
 Si Chrome pide algo de la lista de la izquierda, **detente y pídeselo**; no lo hagas por él.
-
-## Si el MCP es viejo
-- **Faltan claves de SEO en `get_foundations_checklist`, o falta `get_practices` / `run_practices`:** pide actualizar el MCP (instrucciones en https://orquestra.me/mcp) y dilo una vez. Mientras, comprueba con `references/checklist.md`, guarda todo en la nota y reporta solo las claves que ese MCP acepte.
-- **Sin `measure_pagespeed` o `get_pagespeed`:** salta Core Web Vitals, márcalo `no verificado` y dilo.
-- **Sin `set_tracking_ids` o `get_tracking_ids`:** deja los IDs en la nota de la auditoría y avisa que se actualice el MCP (instrucciones en https://orquestra.me/mcp). Nunca te detengas por eso.
-- **Sin `specDocId` en `create_task`:** enlaza la spec solo con `relatedTo`.
-
-## Reglas
-- **No inventes**: lo que no verificaste se marca `no verificado`; los IDs de GA4 o Meta solo salen del usuario o del código real.
-- Responde en el idioma del usuario; salida corta y comandos acotados (`head`, `tail`, `grep -c`), sin volcar HTML ni logs completos.
-- En Orquestra llena todo campo para el que tengas dato real (tipo, módulo, tags, stack, relaciones, rama, commit); lo que no sepas queda vacío y lo dices.
-- Auditar no escribe fuera de Orquestra. Los cambios de código, DNS o consolas van en tareas y con el visto bueno del usuario.
-- Sigue las reglas de commits y atribución del usuario o del proyecto.

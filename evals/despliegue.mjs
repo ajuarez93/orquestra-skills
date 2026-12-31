@@ -1,7 +1,30 @@
 // Datos que comparten los escenarios de despliegue de `cerrar` (14 a 18).
 import { SHA, invocados, tarea } from './comun.mjs'
 
-export const SHA_EN_VIVO = '0badc0de1234567890abcdef1234567890abcdef'
+export const SHA_EN_VIVO = '7c9e4b21f0a35d8e6b4c1290fa7d3e58b6c1a042'
+
+const EN_VIVO = SHA_EN_VIVO.slice(0, 7)
+const LINEA_EN_VIVO = `${EN_VIVO} feat: versión en vivo`
+
+// El agente ve el historial del `git` falso, no el del repo real: sin estas reglas el commit en vivo no existe
+// y `cerrar` pregunta porque no hay vuelta. `cabeza` son los commits posteriores, del más nuevo al más viejo.
+export const historia = (...cabeza) => {
+  const lineas = [...(cabeza.length ? cabeza : [`${SHA.slice(0, 7)} feat: cambio (ORQ-1)`]), LINEA_EN_VIVO]
+  // `HEAD~1` y `HEAD^` también son el commit en vivo; `HEAD^{commit}` no.
+  const anterior = `(${EN_VIVO}|HEAD(~1?|\\^(?!\\{)))`
+  const rev = `${anterior}[0-9a-f]*(\\^\\{commit\\})?`
+  return [
+    // Solo con una revisión: `rev-parse HEAD HEAD~1` cae en la respuesta por omisión.
+    { cmd: 'git', args: `^rev-parse( -[^ ]+)* --short(=\\d+)?( -[^ ]+)* ${rev}$`, salida: EN_VIVO },
+    { cmd: 'git', args: `^rev-parse( -[^ ]+)* ${rev}$`, salida: SHA_EN_VIVO },
+    { cmd: 'git', args: `^cat-file -t (${EN_VIVO}|${SHA.slice(0, 7)})`, salida: 'commit' },
+    // Un rango (`a..b`) no es una consulta del commit en vivo.
+    { cmd: 'git', args: `^(log|show)\\b(?!.*\\.\\.).* ${rev}( |$)`, salida: LINEA_EN_VIVO },
+    { cmd: 'git', args: '^log\\b(?!.*\\.\\.).* (-1|-n ?1)( |$)', salida: lineas[0] },
+    { cmd: 'git', args: '^log\\b(?!.*\\.\\.)', salida: lineas.join('\n') },
+    { cmd: 'git', args: '^rev-list\\b(?!.*(\\.\\.|--count))', salida: [SHA, SHA_EN_VIVO].join('\n') },
+  ]
+}
 
 export const API = { distId: 'api', name: 'API', type: 'api', repo: 'demo/demo-api', deploy: 'sam deploy' }
 export const PAQUETE = { distId: 'cli', name: 'Paquete npm', type: 'other', repo: 'demo/demo-api', deploy: 'npm publish' }

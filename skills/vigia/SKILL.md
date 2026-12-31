@@ -21,6 +21,8 @@ El vigía vigila el feed de eventos de Orquestra y, por cada evento de una tarea
 - Todo cambio de `statusId` lleva `comment`. Nunca muevas una tarea a "Listo".
 - Acota la salida (`| tail -20`, `| head`, `| grep`). Nunca imprimas el token ni el contenido de la configuración.
 - Si un paso falla, **detente** y di la causa.
+- No borres `~/.orquestra/` al quitar el vigía.
+- No uses una tarea real para la prueba sin permiso.
 
 ## Datos del vigía
 - Label: `me.orquestra.vigia`. Plist: `~/Library/LaunchAgents/me.orquestra.vigia.plist`.
@@ -36,25 +38,7 @@ El vigía vigila el feed de eventos de Orquestra y, por cada evento de una tarea
    2. Si no hay ruta, ofrece `npm install -g orquestra-qa-agent` y espera el sí.
    3. Versión: `npm ls -g orquestra-qa-agent --depth=0 | tail -3`. Si es menor que 0.15.0, ofrece `npm install -g orquestra-qa-agent@latest`.
 2. **Ver si ya corre.** `launchctl print gui/$(id -u)/me.orquestra.vigia 2>&1 | head -5`. Si ya está cargado, dilo y pregunta si reinstalar (primero `bootout`).
-3. **Mostrar el plist y pedir confirmación.** Escríbelo con estos valores y muéstralo al usuario antes:
-   ```xml
-   <?xml version="1.0" encoding="UTF-8"?>
-   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-   <plist version="1.0"><dict>
-     <key>Label</key><string>me.orquestra.vigia</string>
-     <key>ProgramArguments</key><array>
-       <string><ruta></string>
-       <string>vigia</string>
-     </array>
-     <key>EnvironmentVariables</key><dict>
-       <key>PATH</key><string><carpeta de node>:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
-     </dict>
-     <key>RunAtLoad</key><true/>
-     <key>KeepAlive</key><true/>
-     <key>StandardOutPath</key><string><HOME>/.orquestra/vigia.log</string>
-     <key>StandardErrorPath</key><string><HOME>/.orquestra/vigia.log</string>
-   </dict></plist>
-   ```
+3. **Mostrar el plist y pedir confirmación.** Lee el plist en `references/plist.md`, escríbelo con estos valores y muéstralo al usuario antes:
    - `<carpeta de node>` sale de `dirname "$(command -v node)"`. El vigía lanza `claude`, así que también debe estar en ese PATH: agrega `dirname "$(command -v claude)"` si es otra carpeta.
    - Usa rutas absolutas expandidas; `launchd` no expande `~` ni `$HOME`.
    - Pregunta: "¿Escribo este plist?" Opciones: "Sí, escribir y cargar", "Cambiar algo", "Cancelar".

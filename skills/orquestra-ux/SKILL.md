@@ -11,9 +11,21 @@ version: 0.2.0
 **Regla fija: una función no está terminada porque funciona; está terminada cuando la persona para quien se hizo la entiende y la usa sin ayuda.** Este skill reemplaza el prompt largo de UX que se pega en cada proyecto: guarda para quién es la app en [Orquestra](https://orquestra.me), audita lo que ya existe con ojos nuevos y revisa cada cambio de interfaz contra ese perfil. Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `get_coding_context`, `create_doc`, `list_distributions`, `create_task`, `add_verification`, `create_note` y `search`. Si no están, ve a «Si el MCP es viejo».
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `get_coding_context`, `create_doc`, `list_distributions`, `create_task`, `add_verification`, `create_note` y `search`. Si falta alguna, no te detengas: dilo **una sola vez** y sigue `references/mcp-viejo.md`.
 - Para `auditar` y `revisar`: una forma de **usar la app de verdad** (navegador, simulador o emulador) y un **usuario de prueba con datos**. Nunca uses la cuenta real del usuario ni datos de clientes; si no hay usuario de prueba, pídelo.
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
+
+## Reglas
+- **No inventes** usuarios, citas ni hallazgos. Cada hallazgo lleva evidencia y tipo; en la lista por pantalla, lo no comprobado se marca `no verificado`.
+- **Primero el diagnóstico.** `auditar` no cambia código; ningún rediseño ni tarea de la auditoría sin el visto bueno.
+- **No elimines funciones útiles**: quitar algo es decisión del usuario.
+- El auditor independiente no recibe explicaciones de la app. Si se las das, la auditoría deja de valer.
+- Salida acotada: `head`, `grep -c`, `-m`; nunca listas completas ni archivos enteros en el chat.
+- En Orquestra llena todo campo para el que tengas dato real (módulo, tags, alcance, rama, commit); lo que no sepas queda vacío y lo dices.
+- Responde en el idioma del usuario. Español neutro si es español.
+- Sin perfil, `auditar` se detiene y propone `perfil`.
+- Quien diseña o construye una pantalla no la revisa.
+- Nunca apruebes tú las verificaciones.
 
 ## Cuándo NO usarla
 Código sin interfaz, colores y medidas escritos a mano (`/orquestra-tokens`), textos de marketing y fichas de tienda (`/orquestra-marca`), y cambios de una línea. Dilo en una línea y sigue el flujo normal.
@@ -123,19 +135,3 @@ Lo hace `investigador-ux` con este encargo:
 
 ## Sistema de diseño
 Este skill no crea otro. Usa lo que Orquestra ya registra: tokens (`list_design_tokens`, `/orquestra-tokens`), componentes (`list_design_components`) y navegación (`list_design_nav`). Regla al construir: **primero el componente que ya existe**; uno nuevo solo si ninguno sirve, y se registra. Si el proyecto no tiene nada registrado, dilo y propón el inventario inicial con `/orquestra-tokens proponer`.
-
-## Si el MCP es viejo
-- **Sin `get_coding_context`** (anterior a 1.87.0): las convenciones no llegan solas. Guarda el perfil como doc normal, dilo **una sola vez** y pide que se cite en el CLAUDE.md del repo hasta actualizar el MCP.
-- **Sin `list_design_nav` o `list_design_components`:** saca el inventario del repo y dilo. Sin `list_design_apps`, omite `app`.
-- **Sin `create_note`:** deja la tabla de la auditoría en un doc o en el chat; las capturas van a la tarea del hallazgo o a ese doc.
-- **Sin `add_design_screenshot`:** la captura va a la nota. **Sin `add_attachment`** ni otra vía: `captura no adjunta`.
-- **Sin `get_pagespeed` o `measure_pagespeed`:** rendimiento `no medido`.
-
-## Reglas
-- **No inventes** usuarios, citas ni hallazgos. Cada hallazgo lleva evidencia y tipo; en la lista por pantalla, lo no comprobado se marca `no verificado`.
-- **Primero el diagnóstico.** `auditar` no cambia código; ningún rediseño ni tarea de la auditoría sin el visto bueno.
-- **No elimines funciones útiles**: quitar algo es decisión del usuario.
-- El auditor independiente no recibe explicaciones de la app. Si se las das, la auditoría deja de valer.
-- Salida acotada: `head`, `grep -c`, `-m`; nunca listas completas ni archivos enteros en el chat.
-- En Orquestra llena todo campo para el que tengas dato real (módulo, tags, alcance, rama, commit); lo que no sepas queda vacío y lo dices.
-- Responde en el idioma del usuario. Español neutro si es español.
