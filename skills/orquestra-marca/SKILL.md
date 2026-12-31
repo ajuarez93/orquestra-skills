@@ -11,9 +11,19 @@ version: 0.1.1
 **Regla fija: una sola ficha de marca canónica; todo lugar público la refleja y cualquier diferencia es un hallazgo.** Nombre, descripción (recortada al límite de cada lugar), imagen de perfil y enlace canónico deben ser los mismos en la landing, las fichas de tienda y los perfiles sociales. Pedido por José el 10 dic 2026 (antes la revisión se hacía a mano). Todo el registro vive en [Orquestra](https://orquestra.me). Responde en el idioma del usuario.
 
 ## Requisitos
-- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `list_channels`, `list_distributions`, `list_knowledge`, `create_knowledge`, `update_knowledge`, `create_note`, `update_note`, `create_task` y `search`. Sin ellos, ve a «Si el MCP es viejo».
+- El **MCP de Orquestra** conectado al proyecto (instrucciones en https://orquestra.me/mcp) con `list_channels`, `list_distributions`, `list_knowledge`, `create_knowledge`, `update_knowledge`, `create_note`, `update_note`, `create_task` y `search`. Si falta alguna, no te detengas: dilo una vez y sigue `references/mcp-viejo.md`. Lo que falte queda `pendiente`.
 - Para leer perfiles con login o editar bio, avatar y fichas de tienda: el **navegador Chrome del usuario con el usuario presente** (carga las tools de Chrome con una sola llamada a `ToolSearch`). **El agente nunca escribe credenciales ni códigos de verificación**: el usuario inicia sesión, acepta términos y pulsa «Guardar».
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de este skill.
+
+## Reglas
+- **No inventes datos de marca**: lo que no exista queda `pendiente`; lo que no verificaste queda `no verificado`.
+- Respeta los límites de caracteres reales de cada lugar; los marcados «revisar en la plataforma» se comprueban en su pantalla de edición antes de aplicarse.
+- Salida corta y comandos acotados (`head`, `grep -c`, `jq`); nunca vuelques HTML ni listas completas.
+- Auditar no escribe fuera de Orquestra. Los cambios en perfiles y tiendas van en tareas y con el visto bueno del usuario presente.
+- En Orquestra llena todo campo para el que tengas dato real (tipo, módulo, tags, stack, relaciones); lo que no sepas queda vacío y lo dices.
+- Sigue las reglas de commits y atribución del usuario o del proyecto.
+- El usuario aprueba la ficha antes de guardarla.
+- El `handle` se escribe con el valor leído en la red, nunca supuesto.
 
 ## Cuándo NO usarla
 Redactar o programar publicaciones (módulo Contenido), SEO técnico de la landing (`orquestra-seo`), diseñar o rehacer un logo, anuncios de pago y cambios de una sola línea en un solo lugar. Dilo en una línea y sigue el flujo normal.
@@ -83,17 +93,3 @@ Con el usuario presente y Chrome. La landing se corrige como código en su tarea
 3. Al terminar cada lugar, vuelve a leer la página pública y compara con la ficha; marca el ítem del checklist y deja un `comment` en la tarea.
 4. Si un handle cambió o estaba vacío (por ejemplo Instagram o LinkedIn en `list_channels`), actualiza el canal con `update_channel` (`id`, `handle`, y `name` si cambió) con el valor real leído en la red, nunca supuesto.
 5. Actualiza la nota de la auditoría (`update_note`) con los lugares ya corregidos y la ficha (`update_knowledge`) si el usuario cambió algún valor canónico.
-
-## Si el MCP es viejo
-- **Sin `list_channels`:** pide al usuario la lista de perfiles (red y URL) y úsala como lugares; dilo una vez.
-- **Sin `get_claqueta_brand` o con 409:** el avatar y la portada los da el usuario o el repo de la landing; marca el tono como `pendiente`.
-- **Sin `list_knowledge` o `create_knowledge`:** deja la ficha en una nota (`create_note`) y avisa que se actualice el MCP.
-- **Sin `list_distributions` con dominio o URL de tienda:** pídelos al usuario.
-
-## Reglas
-- **No inventes datos de marca**: lo que no exista queda `pendiente`; lo que no verificaste queda `no verificado`.
-- Respeta los límites de caracteres reales de cada lugar; los marcados «revisar en la plataforma» se comprueban en su pantalla de edición antes de aplicarse.
-- Salida corta y comandos acotados (`head`, `grep -c`, `jq`); nunca vuelques HTML ni listas completas.
-- Auditar no escribe fuera de Orquestra. Los cambios en perfiles y tiendas van en tareas y con el visto bueno del usuario presente.
-- En Orquestra llena todo campo para el que tengas dato real (tipo, módulo, tags, stack, relaciones); lo que no sepas queda vacío y lo dices.
-- Sigue las reglas de commits y atribución del usuario o del proyecto.

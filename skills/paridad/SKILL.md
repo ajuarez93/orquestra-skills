@@ -21,6 +21,10 @@ La paridad móvil es prioridad. Cuando una tarea web termina, las hermanas de iO
 - Si necesitas una decisión, pregunta en el chat (`AskUserQuestion` con 2-4 opciones, o texto).
 - Acota la salida de cada comando (`| head -20`, `| grep`).
 - Usa rutas relativas al repo o `<repo>`. No escribas rutas personales en las tareas.
+- Si otra sesión tiene la tarea, detente.
+- Sin commit ligado, detente.
+- No crees nada sin el sí del usuario.
+- No apruebes las verificaciones en dispositivo físico.
 
 ## `/paridad <folio> [--construir]`
 

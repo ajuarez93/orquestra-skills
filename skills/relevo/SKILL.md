@@ -14,6 +14,15 @@ Cada turno reenvía la conversación completa, así que una sesión larga cuesta
 - El **MCP de Orquestra** conectado (instrucciones en https://orquestra.me/mcp), con las tools `get_task`, `update_task`, `list_task_comments` y `update_checklist_item`. Si no están, **detente** y dilo; no dejes el relevo en un archivo como sustituto.
 - Las reglas del usuario (CLAUDE.md, convenciones del proyecto) mandan sobre las de esta skill.
 
+## Reglas
+- Si necesitas que el usuario decida y está en la conversación, pregúntale en el chat (`AskUserQuestion` con 2-4 opciones, o texto si no hay opciones) en vez de `set_waiting_decision`; usa `set_waiting_decision` solo si vas a terminar sin respuesta, y con `options`.
+- No crees una tarea solo para el relevo.
+- El relevo no cambia el estatus de la tarea.
+- Si hay otro agente activo, avisa y no sigas en paralelo.
+- Si falla el registro de la sesión, dilo y sigue; no bloquees la tarea.
+- No borres la entrada del mapa al soltar la tarea.
+- Si no sabes si hubo commits después del relevo, dilo; no lo supongas.
+
 ## Modo dejar: `/relevo <folio>`
 
 1. **Tarea.** Usa el folio que te den o la tarea en la que trabaja la sesión. Si hay varias, un relevo por tarea. Si no hay ninguna, pregunta cuál; no crees una solo para el relevo.
@@ -43,43 +52,17 @@ El vigía del agente de QA despierta una sesión con `claude -p --resume <sessio
 
 **Contrato** (el del README del vigía): `{ "<folio>": [ { sessionId, cwd, label, pid, updatedAt } ] }`. El campo `label` es el nombre de tu presencia en la tarea: el del agente conectado, tal como sale en `activeAgents`. Ese nombre va en `set_task_presence` como `agentLabel`; no lo mandes (la API usa el del agente, y con otro nombre la presencia no se renueva sola). `updatedAt` en milisegundos.
 
-**De dónde sale cada dato (verificado en Claude Code 2.1.317):** Claude Code escribe `~/.claude/sessions/<pid>.json` con `sessionId`, `cwd` y `pid` de cada sesión viva. El comando sube por los procesos padre hasta encontrar ese archivo. No hay variable de entorno con el id de sesión. Si no lo encuentra (otro host o versión), usa de respaldo el transcript más reciente de `~/.claude/projects/<cwd con / y . cambiados por ->/*.jsonl` (el nombre del archivo es el id); si tampoco, no registres nada y avisa.
-- `cwd` es la carpeta donde **empezó la sesión**, no la del worktree: `--resume` busca el transcript por esa carpeta. No la sustituyas por `pwd` del worktree.
+`cwd` es la carpeta donde **empezó la sesión**, no la del worktree: `--resume` busca el transcript por esa carpeta. No la sustituyas por `pwd` del worktree.
 
-**Comando** (sin dependencias; toma un bloqueo `sessions.json.lock` mientras lee, modifica y escribe, para que dos sesiones que registran a la vez no se pisen; escribe de forma atómica; crea el archivo si no existe; quita las entradas con más de 30 días; solo toca el folio dado: reemplaza la entrada con el mismo `sessionId` o el mismo `label` de ese folio y deja intactas las demás):
+**Comando:**
 
 ```bash
-node -e '
-const fs=require("fs"),os=require("os"),path=require("path"),cp=require("child_process");
-const [folio,label,file]=process.argv.slice(1);
-const find=()=>{let p=process.pid;for(let i=0;i<12&&p>1;i++){
-  const f=path.join(os.homedir(),".claude","sessions",p+".json");
-  try{const j=JSON.parse(fs.readFileSync(f,"utf8"));if(j.sessionId&&j.cwd)return{sessionId:j.sessionId,cwd:j.cwd,pid:j.pid}}catch{}
-  p=+cp.execSync("ps -o ppid= -p "+p).toString().trim()||0}
-  const d=path.join(os.homedir(),".claude","projects",process.cwd().replace(/[\/.]/g,"-"));
-  try{const t=fs.readdirSync(d).filter(n=>n.endsWith(".jsonl")).map(n=>[n,fs.statSync(path.join(d,n)).mtimeMs]).sort((a,b)=>b[1]-a[1])[0];
-    if(t)return{sessionId:t[0].slice(0,-6),cwd:process.cwd()}}catch{}};
-const s=find();if(!s){console.error("sin sesion");process.exit(1)}
-fs.mkdirSync(path.dirname(file),{recursive:true});
-const lock=file+".lock";let fd;
-for(let i=0;fd===undefined;i++){try{fd=fs.openSync(lock,"wx")}catch(e){if(e.code!=="EEXIST")throw e;
-  try{if(Date.now()-fs.statSync(lock).mtimeMs>10000)fs.unlinkSync(lock)}catch{}
-  if(i>100){console.error("mapa ocupado, no lo toco");process.exit(1)}
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,100)}}
-let code=0;
-try{let m={},ok=true;try{m=JSON.parse(fs.readFileSync(file,"utf8"))}catch(e){if(e.code!=="ENOENT"){console.error("mapa ilegible, no lo toco");ok=false;code=1}}
-  if(ok){const old=Date.now()-30*864e5;
-    for(const k of Object.keys(m)){const a=(Array.isArray(m[k])?m[k]:m[k]?[m[k]]:[]).filter(e=>e&&!(e.updatedAt<old));if(a.length)m[k]=a;else delete m[k]}
-    const keep=(m[folio]||[]).filter(e=>e.sessionId!==s.sessionId&&e.label!==label);
-    m[folio]=[...keep,{sessionId:s.sessionId,cwd:s.cwd,label,...(s.pid?{pid:s.pid}:{}),updatedAt:Date.now()}];
-    const tmp=file+"."+process.pid+".tmp";fs.writeFileSync(tmp,JSON.stringify(m,null,2),{mode:0o600});fs.renameSync(tmp,file);
-    console.log("registrada",folio,s.sessionId)}
-}finally{fs.closeSync(fd);try{fs.unlinkSync(lock)}catch{}}
-process.exit(code)
-' "<folio>" "<label de la presencia>" "$HOME/.orquestra/sessions.json"
+node "${CLAUDE_SKILL_DIR}/scripts/registrar-sesion.mjs" "<folio>" "<label de la presencia>" "$HOME/.orquestra/sessions.json"
 ```
 
-Si el archivo existe pero no se puede leer como JSON, el comando se detiene sin sobrescribirlo. Si otro proceso tiene el bloqueo, espera hasta 10 segundos; un bloqueo de más de 10 segundos se toma como abandonado. Si responde «mapa ocupado», repite el comando una vez. Al soltar la tarea con `/relevo <folio>` no borres la entrada: el vigía puede necesitarla hasta que otra sesión retome.
+Si esa ruta no existe, usa la ruta absoluta de `scripts/registrar-sesion.mjs` en la carpeta de este `SKILL.md`. Si tampoco la conoces, dilo y sigue sin registrar.
+
+Si el archivo existe pero no se puede leer como JSON, el comando se detiene sin sobrescribirlo. Si otro proceso tiene el bloqueo, espera hasta 10 segundos; un bloqueo de más de 10 segundos se toma como abandonado. Si responde «mapa ocupado», repite el comando una vez. Al soltar la tarea con `/relevo <folio>` no borres la entrada: el vigía puede necesitarla hasta que otra sesión retome. Si responde «sin sesion», no registres nada y avisa. Si responde «faltan argumentos», revisa el folio y el `label` y repite.
 
 ## Modo listar: `/relevo` sin argumentos
 
@@ -103,9 +86,6 @@ Lista los relevos pendientes del proyecto configurado en el MCP (uno solo; vario
 2b. **Antigüedad y commits.** Toma la fecha del comentario de relevo y el sha de su primera línea, y corre en el worktree `git log --oneline <sha>..HEAD | head -15`. Di en una línea cuántos días tiene el relevo ("de hoy" si es menos de 1) y qué commits hay después, o que no hay ninguno. Si el relevo no trae sha o `git` no lo encuentra (rebase u otro clon), di que no puedes saber si hubo commits; no lo supongas. Con commits posteriores, revísalos antes de seguir el "Siguiente paso": puede estar ya hecho.
 3. Marca presencia (`set_task_presence` con la rama y `resumeHandoff: true`, que marca el relevo como retomado y lo saca de `hasHandoff`; si el MCP es anterior y no acepta `resumeHandoff`, mándala sin él) y di en dos líneas dónde quedó y cuál es el siguiente paso; sigue desde ahí. Si el relevo deja algo para el usuario, pregúntalo antes de avanzar en esa parte.
 4. **Registra la sesión nueva.** Lee `~/.orquestra/sessions.json`, confirma al usuario en una línea la carpeta (`cwd`) y la sesión anterior si había entrada del folio, y corre el comando de "Registrar la sesión": reemplaza la entrada de esa máquina con la sesión actual.
-
-## Reglas
-- Si necesitas que el usuario decida y está en la conversación, pregúntale en el chat (`AskUserQuestion` con 2-4 opciones, o texto si no hay opciones) en vez de `set_waiting_decision`; usa `set_waiting_decision` solo si vas a terminar sin respuesta, y con `options`.
 
 ## Cuándo NO usarla
 Preguntas sueltas o sesiones de un solo paso: no hay estado que dejar.

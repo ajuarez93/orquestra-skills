@@ -10,11 +10,16 @@ version: 0.2.0
 
 Después de terminar el código quedan siempre los mismos pasos: fusionar, desplegar, comprobar en vivo, `mark_deployed`, changelog y En revisión. Esta skill los hace en orden y se detiene donde falla algo. Responde en el idioma del usuario.
 
-Para la disciplina general de despliegue (worktree limpio, verificar antes de publicar) remite a la skill `desplegar` si está instalada. Aquí solo se fija el flujo de Orquestra.
-
 ## Requisitos
 - El **MCP de Orquestra** conectado, con `get_task`, `update_task`, `list_distributions`, `mark_deployed` y `create_changelog_entry`. Si no están, **detente** y dilo.
 - Las reglas del usuario (CLAUDE.md del repo) mandan sobre esta skill. Si dicen que el usuario despliega o que hay que pedir permiso, se respeta.
+
+## Reglas
+- Todo cambio de `statusId` lleva `comment`. Nunca muevas la tarea a "Listo": se queda en "En revisión".
+- Si otra sesión tiene la tarea, **detente**: no fusiones, no despliegues ni escribas en ella.
+- Acota la salida de cada comando (`| tail -20`, `| head`, `| grep`) **sin perder su código de salida**: en una tubería manda el del último comando, y un build o una prueba que falla puede pasar por correcto. En lint, pruebas, build y deploy usa `set -o pipefail; <comando> 2>&1 | tail -20`, o guarda la salida en un archivo y revisa `$?` antes de leer el final. Nunca vuelques logs completos.
+- Si un paso falla o la compuerta responde 409, **detente** y di la causa. No reintentes en bucle, no cambies de método a escondidas ni uses `skipScopeGate`, `waiveVerifications` o `completeChecklist`.
+- Nunca imprimas tokens ni credenciales.
 
 ## Confirmación antes de producción
 Llega a producción: fusionar a `main` cuando `main` despliega solo, push a `main`, `sam deploy`, `npm publish` y subir a una tienda. Antes de cada una de esas acciones, pregunta en el chat y espera la respuesta, aunque el usuario haya invocado `/cerrar`: invocar la skill no es confirmar. Aplica igual antes de fusionar a `main` aunque no despliegue solo.
@@ -24,13 +29,9 @@ Llega a producción: fusionar a `main` cuando `main` despliega solo, push a `mai
 - Sin un sí claro, **detente**: no fusiones, no hagas push ni despliegues. Deja el estado (qué está listo, el sha y qué falta) en un comentario de la tarea (`update_task` con `comment`, sin `statusId`).
 - Única excepción: el CLAUDE.md del proyecto o una convención de Orquestra (`get_coding_context`) dice expresamente que ese despliegue no necesita confirmación. Que describa cómo se despliega no basta.
 
-## Reglas
-- Todo cambio de `statusId` lleva `comment`.
-- Nunca muevas la tarea a "Listo". Se queda en "En revisión".
+## Formato
+Para la disciplina general de despliegue (worktree limpio, verificar antes de publicar) remite a la skill `desplegar` si está instalada. Aquí solo se fija el flujo de Orquestra.
 - Si necesitas una decisión, pregunta en el chat (`AskUserQuestion` con 2-4 opciones, o texto).
-- Acota la salida de cada comando (`| tail -20`, `| head`, `| grep`) **sin perder su código de salida**: en una tubería manda el del último comando, y un build o una prueba que falla puede pasar por correcto. En lint, pruebas, build y deploy usa `set -o pipefail; <comando> 2>&1 | tail -20`, o guarda la salida en un archivo y revisa `$?` antes de leer el final. Nunca vuelques logs completos.
-- Si un paso falla, **detente** y di la causa. No reintentes en bucle ni cambies de método a escondidas.
-- Nunca imprimas tokens ni credenciales.
 - Usa rutas relativas al repo o `<repo>`. No escribas rutas personales en comentarios ni en el changelog.
 
 ## `/cerrar <folio>`

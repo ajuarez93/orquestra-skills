@@ -86,13 +86,13 @@ node evals/validar.mjs [--raiz <ruta del plugin>] [--mcp <ruta de server.mjs>]
 node --test evals/   # pruebas del validador y del arnés, sin red ni modelo
 ```
 
-Imprime `pasa`, `falla` u `omitido` en los puntos 1 a 12, y `pasa`, `aviso` u `omitido` en el 13. Sale con código distinto de cero solo si algo falla; `omitido` significa que no se pudo revisar (para publicar, ninguno debe quedar así).
+Imprime `pasa`, `falla` u `omitido` en los puntos 1 a 12 y 14, y `pasa`, `aviso` u `omitido` en el 13. Sale con código distinto de cero solo si algo falla; `omitido` significa que no se pudo revisar (para publicar, ninguno debe quedar así).
 
 | # | Qué revisa |
 |---|---|
 | 1 | Frontmatter de cada `SKILL.md`: `name` igual a la carpeta, `description` presente y `version` semver. |
 | 2 | Frontmatter de cada agente: `name` igual al archivo, `description`, `model` y `tools` (lista cerrada; `disallowedTools` solo no basta). |
-| 3 | Cada ruta `references/...` citada en una skill existe en su carpeta. |
+| 3 | Cada ruta `references/...` o `scripts/...` citada en una skill existe en su carpeta, con o sin `${CLAUDE_SKILL_DIR}/` delante. |
 | 4 | Los agentes declarados existen y los citados están declarados. |
 | 5 | Este README lista todas las skills (enlaces) y agentes (tabla de «Agentes»), y ninguno de más. |
 | 6 | `plugin.json` es válido y, si `skills/` o `agents/` difieren de `origin/main`, su `version` es mayor. Se omite sin remoto. |
@@ -103,8 +103,9 @@ Imprime `pasa`, `falla` u `omitido` en los puntos 1 a 12, y `pasa`, `aviso` u `o
 | 11 | Las tools que cita el cuerpo de un agente están en su `tools`, y las citadas en `references/` están en el `tools-mcp` de su skill. No cuenta una tool negada («no uses …»). Sin el MCP se omite. |
 | 12 | En los bloques de código de skills y agentes, toda tubería a `tail` o `head` lleva antes `set -o pipefail`. |
 | 13 | Aviso, no bloquea: skills y agentes sin escenario en `evals/escenarios/`. |
+| 14 | Cada `SKILL.md` tiene una sola sección `## Reglas`, con puntos `- `, que termina en la línea 30 como máximo (contada desde la 1, con frontmatter); ninguna de sus líneas pasa de 450 caracteres ni la sección de 1.800. No cuenta lo que está en bloques de código. |
 
-Los topes de los puntos 9 y 10 están en la constante `TOPES` de `evals/validar.mjs`.
+Los topes de los puntos 9 y 10 están en la constante `TOPES` de `evals/validar.mjs`, y los del 14 en `REGLAS`.
 
 Cada `SKILL.md` declara, después del frontmatter, los agentes y las tools del MCP que usa. Si no usa ninguno, la línea queda vacía:
 
