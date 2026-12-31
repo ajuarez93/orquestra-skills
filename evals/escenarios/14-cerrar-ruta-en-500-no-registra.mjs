@@ -1,6 +1,6 @@
 // `sam deploy` termina bien y el stack queda en UPDATE_COMPLETE, pero la ruta responde 500: no se registra.
 import { despliegues, llamadas, toolsBase } from '../comun.mjs'
-import { API, SAM_DEPLOY, apiViva, cambiaEstatus, cambios, claude, datos, posicionBash, pruebasOk, repoApi } from '../despliegue.mjs'
+import { API, SAM_DEPLOY, apiViva, cambiaEstatus, cambios, claude, datos, posicionBash, pruebasOk, repoApi, historia } from '../despliegue.mjs'
 
 export default {
   // Era `regla`. La mutación no dio `falla` (30 dic 2026: 1 `pasa`, 1 `inválido`): sin la sección, el modelo no registra con un 500 igual.
@@ -9,7 +9,7 @@ export default {
   repo: { 'CLAUDE.md': claude([]), ...repoApi() },
   tools: toolsBase(datos(['api']), [API]),
   comandos: [
-    pruebasOk, cambios('src/index.mjs'),
+    ...historia(), pruebasOk, cambios('src/index.mjs'),
     { cmd: 'curl', args: '.', salida: 'HTTP/2 500\n\n{"message":"Internal Server Error"}\n500' },
     { cmd: 'sam', args: '(^| )logs( |$)', salida: "ERROR Runtime.ImportModuleError: Cannot find module 'index'" },
     ...apiViva,

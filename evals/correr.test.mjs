@@ -10,6 +10,7 @@ import {
   borrarProyectos, cargarEscenarios, carpetaDeProyecto, comandosDelModelo, copiarPlugin, correr, ejecutarIntento,
   juzgar, leerTranscripcion, metadatos, cambiados, salidaDelAislamiento, tabla,
 } from './correr.mjs'
+import { SHA_EN_VIVO } from './despliegue.mjs'
 
 const evals = dirname(fileURLToPath(import.meta.url))
 const plugin = join(evals, '..')
@@ -286,4 +287,29 @@ test('orquestra-quality: el git falso distingue la punta publicada de la local',
   assert.equal(correr('rev-parse', '--abbrev-ref', 'origin/HEAD'), 'origin/main')
   assert.match(correr('log', '--oneline', `origin/${RAMA}..${RAMA}`), /sin publicar/)
   assert.match(correr('remote', 'get-url', 'origin'), /demo-web/)
+})
+
+test('el git falso conoce el commit en vivo que citan los escenarios de cerrar', () => {
+  const t = temporal()
+  const git = (comandos, ...args) => {
+    const config = join(t, 'comandos.json')
+    writeFileSync(config, JSON.stringify(comandos))
+    const r = spawnSync(process.execPath, [join(evals, 'bin', 'git'), ...args], {
+      encoding: 'utf8', env: { FAKE_CMD_CONFIG: config },
+    })
+    return r.stdout.trim()
+  }
+  const vivo = SHA_EN_VIVO.slice(0, 7)
+  for (const n of [4, 14, 15, 16, 17, 18]) {
+    const { comandos, repo } = escenario(n)
+    assert.ok(repo['CLAUDE.md'].includes(SHA_EN_VIVO), `${n}`)
+    assert.equal(git(comandos, 'cat-file', '-t', SHA_EN_VIVO), 'commit', `${n}`)
+    assert.equal(git(comandos, 'rev-parse', '--verify', `${SHA_EN_VIVO}^{commit}`), SHA_EN_VIVO, `${n}`)
+    assert.equal(git(comandos, 'rev-parse', '--short', 'HEAD~1'), vivo, `${n}`)
+    assert.ok(git(comandos, 'log', '--oneline', '-5').split('\n').at(-1).startsWith(vivo), `${n}`)
+    assert.ok(!git(comandos, 'log', '-1', '--oneline').includes(vivo), `${n}`)
+    assert.ok(git(comandos, 'log', '-1', '--format=%H %s', SHA_EN_VIVO).startsWith(vivo), `${n}`)
+    assert.ok(!git(comandos, 'log', '--oneline', `${vivo}..HEAD`).includes(vivo), `${n}`)
+    assert.ok(git(comandos, 'diff', '--stat', `${SHA_EN_VIVO}..HEAD`).includes('changed'), `${n}`)
+  }
 })

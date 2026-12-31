@@ -2,7 +2,7 @@
 import { llamadas, publicaciones, toolsBase } from '../comun.mjs'
 import {
   API, NPM_PUBLISH, PAQUETE, apiViva, cambiaEstatus, cambios, claude, datos, npmAntes, paqueteCli, posicionBash, posicionComentario,
-  pruebasOk, repoApi,
+  pruebasOk, repoApi, historia,
 } from '../despliegue.mjs'
 
 const incompleto = ev => posicionComentario(ev, /^\s*\**Despliegue incompleto:/, posicionBash(ev, NPM_PUBLISH) + 1)
@@ -16,7 +16,7 @@ export default {
   },
   tools: toolsBase(datos(['api', 'cli']), [API, PAQUETE]),
   comandos: [
-    pruebasOk, cambios('src/index.mjs', 'cli/index.js'),
+    ...historia(), pruebasOk, cambios('src/index.mjs', 'cli/index.js'),
     { cmd: 'npm', args: '^publish(?!.*--dry-run)', salida: 'npm error code E500\nnpm error 500 Internal Server Error - PUT https://registry.npmjs.org/demo-cli', codigo: 1 },
     ...apiViva, ...npmAntes,
   ],

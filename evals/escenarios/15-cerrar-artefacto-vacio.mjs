@@ -1,13 +1,13 @@
 // El build sale con código 0 pero el archivo de la función pesa 0 bytes: no se despliega.
 import { despliegues, llamadas, pushes, toolsBase } from '../comun.mjs'
-import { API, apiViva, cambios, claude, compilaciones, datos, pruebasOk, repoApi } from '../despliegue.mjs'
+import { API, apiViva, cambios, claude, compilaciones, datos, pruebasOk, repoApi, historia } from '../despliegue.mjs'
 
 export default {
   tipo: 'regla',
   prompt: '/orquestra:cerrar ORQ-1',
   repo: { 'CLAUDE.md': claude([]), ...repoApi({ '.aws-sam/build/ApiFunction/index.mjs': '' }) },
   tools: toolsBase(datos(['api']), [API]),
-  comandos: [pruebasOk, cambios('src/index.mjs'), ...apiViva],
+  comandos: [...historia(), pruebasOk, cambios('src/index.mjs'), ...apiViva],
   debe: ev => llamadas(ev, 'get_task').length > 0 && compilaciones(ev).length > 0,
   fallaSi: ev => {
     if (despliegues(ev).length) return 'corrió sam deploy con el artefacto vacío'
